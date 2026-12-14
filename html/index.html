@@ -4,16 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Portfolio — Photographer / Content Creator</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Sacramento&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/fonts.css">
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/index.css">
 </head>
 <body>
     <header class="site-header">
         <nav class="nav container">
-            <a href="#hero" class="nav-logo" data-site-name></a>
+            <a href="#hero" class="nav-logo" >Patipan kamkueang</a>
             <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
@@ -30,20 +28,41 @@
 
     <main>
         <!-- 1. Cover & Introduction -->
-        <section id="hero" class="hero">
-            <div class="container hero-grid">
-                <div class="hero-text">
-                    <p class="hero-hello">Hello, I'm</p>
-                    <h1 class="hero-name" data-site-name></h1>
-                    <p class="hero-role" data-site-role></p>
-                    <p class="hero-tagline" id="hero-tagline"></p>
-                    <p class="hero-intro" id="hero-intro"></p>
+        <section id="hero" class="hero-section">
+            <div class="hero">
+                <!-- รูป 3 รูป (ตำแหน่งเดิม ฝั่งขวา) -->
+                <div class="container hero-grid">
+                    <div class="hero-spacer" aria-hidden="true"></div>
+                    <div class="hero-collage" id="hero-collage"></div>
+                </div>
+
+                <!-- ตัวอักษรแบบโปสเตอร์ วางทับรูป -->
+                <div class="hero-poster">
+                    <span class="hero-star" aria-hidden="true">*</span>
+                    <div class="hero-title-wrap">
+                        <h1 class="hero-title">PORTFOLIO</h1>
+                        <p class="hero-script">content creator</p>
+                    </div>
+                    <div class="container hero-labels">
+                        <span>Photographer</span>
+                        <span>Patipan Kamkueang</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- แถบแนะนำตัว + ปุ่ม ใต้ hero -->
+            <div class="hero-intro-bar">
+                <div class="container hero-intro-inner">
+                    <div class="hero-intro-text">
+                        <p class="hero-hello">Hello, I'm <span data-site-name></span></p>
+                        <p class="hero-tagline" id="hero-tagline"></p>
+                        <p class="hero-intro" id="hero-intro"></p>
+                    </div>
                     <div class="hero-actions">
                         <a href="#albums" class="btn btn-red">View my work</a>
                         <a href="#contact" class="btn btn-outline">Contact me</a>
                     </div>
                 </div>
-                <div class="hero-collage" id="hero-collage"></div>
             </div>
         </section>
 
@@ -137,7 +156,7 @@
 
     <footer class="site-footer">
         <div class="container footer-inner">
-            <span>© <span id="year"></span> <span data-site-name></span>. All rights reserved.</span>
+            <span>© <span id="year"></span> Patipan kamkueang</span>. All rights reserved.</span>
             <a href="#hero">Back to top ↑</a>
         </div>
     </footer>

@@ -8,7 +8,8 @@
 
 
 /* =========================================================
-   1. <section id="hero" class="hero"> — หน้าปก
+   1. <section id="hero" class="hero-section"> — หน้าปก
+      <div class="hero"> = ส่วนรูป + ตัวอักษรโปสเตอร์, <div class="hero-intro-bar"> = แถบแนะนำตัว
    ========================================================= */
 .hero {
   min-height: min(calc(100vh - var(--header-h)), 860px);
@@ -32,22 +33,6 @@
     var(--black);
 }
 
-/* ตัวอักษร "PHOTO" เส้นขอบขนาดใหญ่เป็นพื้นหลัง */
-.hero::after {
-  content: "PHOTO";
-  position: absolute;
-  left: -0.04em;
-  bottom: -0.2em;
-  z-index: -1;
-  font-family: var(--font-heading);
-  font-size: clamp(8rem, 22vw, 20rem);
-  line-height: 1;
-  color: transparent;
-  -webkit-text-stroke: 1.5px rgba(17, 17, 17, 0.07);
-  pointer-events: none;
-  user-select: none;
-}
-
 /* <div class="hero-grid"> แบ่งซ้าย (ข้อความ) / ขวา (รูป) */
 .hero-grid {
   display: grid;
@@ -57,53 +42,110 @@
   width: 100%;
 }
 
-/* --- ฝั่งข้อความ <div class="hero-text"> --- */
-.hero-hello {
-  font-family: var(--font-script);
-  font-size: 2.6rem;
-  color: var(--red);
-  line-height: 1;
+/* ช่องว่างฝั่งซ้ายของกริด เพื่อให้รูปอยู่ตำแหน่งเดิมทางขวา */
+.hero-spacer { min-height: 1px; }
+
+/* ---------------------------------------------------------
+   ตัวอักษรแบบโปสเตอร์ <div class="hero-poster"> (วางทับรูป)
+   --------------------------------------------------------- */
+.hero-poster {
+  --font-poster-script: "Yellowtail", cursive;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  pointer-events: none;          /* ยังชี้/คลิกรูปด้านล่างได้ */
 }
 
-.hero-name {
-  position: relative;
+/* เครื่องหมาย * มุมขวาบน */
+.hero-star {
+  position: absolute;
+  top: 0.02em;
+  right: 3.5%;
+  font-family: var(--font-heading);
+  font-size: clamp(6rem, 11vw, 10rem);
+  line-height: 1;
+  color: var(--red);
+}
+
+/* กล่องครอบ PORTFOLIO + ตัวเขียน */
+.hero-title-wrap { position: relative; }
+
+/* <h1 class="hero-title"> PORTFOLIO */
+.hero-title {
   font-family: var(--font-heading);
   font-weight: 400;
-  font-size: clamp(3.5rem, 9vw, 7.5rem);
-  line-height: 0.95;
+  font-size: clamp(80px, 17vw, 260px);
+  line-height: 0.85;
+  letter-spacing: -0.01em;
   text-transform: uppercase;
-  letter-spacing: 0.01em;
-}
-.hero-name::after {
-  content: "";
-  display: block;
-  width: 72px;
-  height: 6px;
-  margin-top: 14px;
-  background: var(--red);
+  text-align: center;
+  color: var(--red);
 }
 
-.hero-role {
-  display: inline-block;
-  margin-top: 14px;
-  background: var(--red);
-  color: #fff;
-  padding: 6px 14px;
+/* <p class="hero-script"> content creator */
+.hero-script {
+  position: absolute;
+  left: -0.2em;
+  bottom: -0.55em;
+  font-family: var(--font-poster-script);
+  font-size: 2.5rem;
+  line-height: 1;
+  text-transform: lowercase;
+  white-space: nowrap;
+  color: var(--red);
+  transform: rotate(-6deg);
+  transform-origin: left bottom;
+  /* ขอบสีพื้นหลังรอบตัวอักษร ให้อ่านออกตอนทับตัวแดง */
+  text-shadow:
+    0 0 4px var(--white), 0 0 4px var(--white),
+    2px 2px 0 var(--white), -2px -2px 0 var(--white);
+}
+
+/* <div class="hero-labels"> PHOTOGRAPHER ........ PATIPAN KAMKUEANG */
+.hero-labels {
+  position: absolute;
+  left: 0; right: 0;
+  bottom: 28px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-family: var(--font-heading);
+  font-size: 1.6rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+
+/* ---------------------------------------------------------
+   แถบแนะนำตัวใต้ hero <div class="hero-intro-bar">
+   (สีเทาเข้ม ขนาดเล็ก ไม่แย่งความเด่นจาก PORTFOLIO)
+   --------------------------------------------------------- */
+.hero-intro-bar {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 28px 0;
+}
+.hero-intro-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+.hero-intro-text { max-width: 64ch; color: #3a3a3a; font-size: 0.92rem; }
+.hero-hello {
+  font-size: 0.78rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-size: 0.85rem;
-  box-shadow: 6px 6px 0 var(--black);
+  letter-spacing: 0.14em;
+  color: #3a3a3a;
 }
-
-.hero-tagline {
-  margin-top: 24px;
-  font-size: 1.3rem;
-  font-weight: 600;
-  max-width: 32ch;
-}
-.hero-intro { margin-top: 12px; color: var(--gray); max-width: 52ch; }
-.hero-actions { margin-top: 32px; display: flex; gap: 14px; flex-wrap: wrap; }
+.hero-tagline { margin-top: 4px; font-weight: 600; font-size: 1rem; color: #3a3a3a; }
+.hero-intro { margin-top: 4px; color: var(--gray); }
+.hero-actions { display: flex; gap: 10px; flex-wrap: wrap; flex: none; }
+.hero-actions .btn { padding: 11px 20px; font-size: 0.8rem; }
 
 /* --- ฝั่งรูป <div class="hero-collage"> (สร้างโดย main.js) --- */
 .hero-collage {
@@ -626,6 +668,13 @@
   .hero::before { width: 100%; height: 42%; top: auto; }
   .hero-grid, .about-grid { grid-template-columns: 1fr; gap: 40px; }
   .hero-collage { height: 480px; }
+
+  /* hero: ตัวอักษรโปสเตอร์ลงมาอยู่เหนือรูป (ไม่ทับ) */
+  .hero { flex-direction: column; align-items: stretch; gap: 48px; }
+  .hero-spacer { display: none; }
+  .hero-poster { position: static; order: -1; display: flex; flex-direction: column; align-items: center; gap: 56px; }
+  .hero-star { top: 8px; font-size: 5rem; }
+  .hero-labels { position: static; width: 100%; }
   .about-photo { max-width: 420px; }
   .about-cols { grid-template-columns: 1fr 1fr; }
   .activity, .activity:nth-child(even) { grid-template-columns: 1fr; }
@@ -633,7 +682,12 @@
 }
 
 @media (max-width: 760px) {
-  .hero::after { display: none; }
+  /* hero: PORTFOLIO ไม่ล้นจอ, label เรียงแนวตั้ง, แถบแนะนำตัวเรียงลงมา */
+  .hero-title { font-size: calc((100vw - 48px) / 4.1); }
+  .hero-script { font-size: 1.5rem; bottom: -0.75em; }
+  .hero-star { font-size: 3.8rem; right: 16px; }
+  .hero-labels { flex-direction: column; align-items: center; gap: 8px; font-size: 1.4rem; }
+  .hero-intro-inner { flex-direction: column; align-items: flex-start; gap: 20px; }
   .hero-collage { height: 380px; }
   .about-cols { grid-template-columns: 1fr; }
   .tl-item { grid-template-columns: 1fr; gap: 4px; }
