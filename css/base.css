@@ -1,0 +1,296 @@
+/* =========================================================
+   base.css — สไตล์ที่ใช้ร่วมกันทุกหน้า (index.html, album.html)
+   สี / ฟอนต์ / reset / header + เมนู / ปุ่ม / หัวข้อ section / footer
+   ========================================================= */
+
+/* ---------- ตัวแปรสีและฟอนต์ ---------- */
+:root {
+  --red: #c40000;
+  --red-dark: #9a0000;
+  --red-glow: rgba(196, 0, 0, 0.35);
+  --black: #111;
+  --gray: #6b6b6b;
+  --line: #e6e6e6;
+  --white: #fafafa;
+  --font-heading: "Anton", sans-serif;
+  --font-script: "Sacramento", cursive;
+  --font-body: "Inter", sans-serif;
+  --header-h: 68px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- Reset ---------- */
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--header-h);
+  scrollbar-color: var(--red) var(--black);
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--white);
+  color: var(--black);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+ul, ol { list-style: none; }
+button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+
+::selection { background: var(--red); color: #fff; }
+
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: var(--black); }
+::-webkit-scrollbar-thumb { background: var(--red); }
+::-webkit-scrollbar-thumb:hover { background: #e00000; }
+
+/* Film grain บางๆ ทับทั้งหน้า ให้ฟีลภาพถ่าย */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* =========================================================
+   <header class="site-header"> — แถบเมนูด้านบน
+   ========================================================= */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(250, 250, 250, 0.92);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+/* แถบแดงบอกความคืบหน้าการเลื่อนหน้า (เบราว์เซอร์ที่รองรับ) */
+@supports (animation-timeline: scroll()) {
+  .site-header::after {
+    content: "";
+    position: absolute;
+    left: 0; bottom: -1px;
+    height: 3px;
+    width: 100%;
+    background: var(--red);
+    transform-origin: left;
+    animation: progress linear both;
+    animation-timeline: scroll(root);
+  }
+  @keyframes progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+
+.nav {
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* <a class="nav-logo"> */
+.nav-logo {
+  font-family: var(--font-heading);
+  font-size: 1.6rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: color 0.2s;
+}
+.nav-logo::after { content: "."; color: var(--red); }
+.nav-logo:hover { color: var(--red); }
+
+/* <ul class="nav-links"> */
+.nav-links { display: flex; gap: 28px; align-items: center; }
+.nav-links a {
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  position: relative;
+  padding: 4px 0;
+}
+.nav-links a:not(.nav-cta)::after {
+  content: "";
+  position: absolute;
+  left: 0; bottom: -2px;
+  width: 0; height: 2px;
+  background: var(--red);
+  transition: width 0.25s;
+}
+.nav-links a:hover::after,
+.nav-links a.current::after { width: 100%; }
+.nav-links a.current { color: var(--red); }
+
+/* <a class="nav-cta"> ปุ่ม Contact ในเมนู */
+.nav-cta {
+  background: var(--black);
+  color: var(--white);
+  padding: 8px 18px !important;
+  transition: background 0.2s;
+}
+.nav-cta:hover, .nav-cta.current { background: var(--red); color: var(--white) !important; }
+
+/* <button class="nav-toggle"> ปุ่มเมนูบนมือถือ */
+.nav-toggle { display: none; width: 32px; height: 24px; position: relative; }
+.nav-toggle span {
+  position: absolute; left: 0; width: 100%; height: 2px;
+  background: var(--black); transition: transform 0.25s, opacity 0.25s;
+}
+.nav-toggle span:nth-child(1) { top: 2px; }
+.nav-toggle span:nth-child(2) { top: 11px; }
+.nav-toggle span:nth-child(3) { top: 20px; }
+.nav-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(9px) rotate(45deg); }
+.nav-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+.nav-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-9px) rotate(-45deg); }
+
+/* =========================================================
+   ปุ่ม .btn — พื้นหลังเลื่อนเข้ามาตอน hover
+   ========================================================= */
+.btn {
+  display: inline-block;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 14px 28px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border: 2px solid var(--black);
+  transition: color 0.35s var(--ease), border-color 0.35s var(--ease), transform 0.2s;
+}
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.4s var(--ease);
+}
+.btn:hover::before { transform: scaleX(1); transform-origin: left; }
+.btn:active { transform: translateY(1px); }
+
+.btn-red { background: var(--red); border-color: var(--red); color: #fff; }
+.btn-red::before { background: var(--black); }
+.btn-red:hover { border-color: var(--black); }
+
+.btn-outline::before { background: var(--black); }
+.btn-outline:hover { color: var(--white); }
+
+/* =========================================================
+   <section class="section"> + หัวข้อ <div class="section-head">
+   ========================================================= */
+.section { padding: 100px 0; }
+.section-dark { background: var(--black); color: var(--white); }
+
+.section-head {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  margin-bottom: 48px;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 16px;
+}
+.section-head::after {
+  content: "";
+  position: absolute;
+  left: 0; bottom: -3px;
+  width: 120px;
+  height: 5px;
+  background: var(--red);
+}
+
+/* <span class="section-num">01</span> */
+.section-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.4em;
+  height: 2.4em;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  color: #fff;
+  background: var(--red);
+  transform: translateY(-0.35em);
+}
+
+/* <h2 class="section-title"> */
+.section-title {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+/* =========================================================
+   <footer class="site-footer">
+   ========================================================= */
+.site-footer {
+  background: var(--black);
+  color: #aaa;
+  padding: 28px 0;
+  font-size: 0.88rem;
+  border-top: 4px solid var(--red);
+}
+.footer-inner { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.site-footer a:hover { color: var(--red); }
+
+/* ---------- โฟกัสคีย์บอร์ด ---------- */
+a:focus-visible, button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+
+/* ---------- แอนิเมชันตอนเลื่อนเจอ (ใช้ในทุกหน้า) ---------- */
+@supports (animation-timeline: view()) {
+  @keyframes reveal {
+    from { opacity: 0; translate: 0 40px; }
+    to   { opacity: 1; translate: 0 0; }
+  }
+  .section-head {
+    animation: reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+
+/* ---------- มือถือ: เมนูแบบพับ ---------- */
+@media (max-width: 760px) {
+  .nav-toggle { display: block; }
+  .nav-links {
+    position: absolute;
+    top: var(--header-h); left: 0; right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    background: var(--white);
+    border-bottom: 2px solid var(--black);
+    display: none;
+  }
+  .nav-links.open { display: flex; }
+  .nav-links li a { display: block; padding: 16px 24px !important; border-top: 1px solid var(--line); }
+  .nav-links a::after { display: none; }
+
+  .section { padding: 72px 0; }
+}
+
+/* ---------- ผู้ใช้ที่ตั้งค่าลดการเคลื่อนไหว ---------- */
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation: none !important; }
+}

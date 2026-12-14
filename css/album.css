@@ -1,0 +1,193 @@
+/* =========================================================
+   album.css — สไตล์ของหน้า html/album.html เท่านั้น
+   เรียงตามลำดับในไฟล์ HTML:
+   1. ลิงก์กลับในเมนู  2. .album-hero  3. .masonry (รูปทั้งหมด)
+   4. .album-nav (อัลบั้มก่อน/ถัดไป)  5. .lightbox (ดูรูปเต็มจอ)
+   (สี ฟอนต์ เมนู footer อยู่ใน base.css)
+   ========================================================= */
+
+
+/* =========================================================
+   1. <a class="back-link"> "← All albums" ในแถบเมนู
+   ========================================================= */
+.back-link {
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.back-link:hover { color: var(--red); }
+
+
+/* =========================================================
+   2. <section class="album-hero"> — หัวอัลบั้ม
+   ========================================================= */
+.album-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--white);
+  padding: 80px 0 60px;
+  border-bottom: 6px solid var(--red);
+  background:
+    repeating-linear-gradient(-45deg, transparent 0 22px, rgba(196, 0, 0, 0.08) 22px 24px),
+    var(--black);
+}
+
+/* <p class="album-cat"> หมวด */
+.album-cat {
+  color: var(--red);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.85rem;
+}
+
+/* <h1 class="album-title"> ชื่ออัลบั้ม + เงาแดง */
+.album-title {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: clamp(3rem, 8vw, 6rem);
+  text-transform: uppercase;
+  line-height: 1;
+  margin: 8px 0 16px;
+  text-shadow: 6px 6px 0 var(--red);
+}
+
+/* <p class="album-desc"> / <p class="album-count"> */
+.album-desc { max-width: 60ch; color: #ccc; font-size: 1.1rem; }
+.album-desc a { color: var(--red); text-decoration: underline; }
+.album-count { margin-top: 12px; font-family: var(--font-heading); font-size: 1.1rem; }
+
+
+/* =========================================================
+   3. <section class="section section-tight"> + <div class="masonry">
+   ========================================================= */
+.section-tight { padding: 40px 0 100px; }
+
+.masonry { columns: 3 280px; column-gap: 16px; }
+
+/* <button class="masonry-item"> (สร้างโดย main.js) */
+.masonry-item {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-bottom: 16px;
+  break-inside: avoid;
+  overflow: hidden;
+  background: #ddd;
+  cursor: zoom-in;
+}
+.masonry-item img { width: 100%; transition: transform 0.5s; }
+.masonry-item:hover img { transform: scale(1.04); }
+
+/* กรอบแดงตอน hover */
+.masonry-item::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 0 solid var(--red);
+  transition: border-width 0.25s var(--ease);
+  pointer-events: none;
+}
+.masonry-item:hover::after { border-width: 5px; }
+
+
+/* =========================================================
+   4. <div class="album-nav"> — อัลบั้มก่อนหน้า / ถัดไป
+   ========================================================= */
+.album-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 56px;
+  border-top: 2px solid var(--black);
+  padding-top: 24px;
+}
+.album-nav:empty { display: none; }
+.album-nav a { display: flex; flex-direction: column; }
+.album-nav a.right { text-align: right; margin-left: auto; }
+.album-nav span {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--red);
+  font-weight: 600;
+}
+.album-nav strong {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: 1.8rem;
+  text-transform: uppercase;
+}
+.album-nav a:hover strong { color: var(--red); }
+
+
+/* =========================================================
+   5. <div class="lightbox"> — ดูรูปเต็มจอ
+   ========================================================= */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(10, 10, 10, 0.96);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.25s ease;
+}
+.lightbox[hidden] { display: none; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.lb-img {
+  max-width: 88vw;
+  max-height: 86vh;
+  object-fit: contain;
+  border-bottom: 4px solid var(--red);
+  box-shadow: 0 0 0 1px #222, 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+
+/* ปุ่มปิด / ก่อนหน้า / ถัดไป */
+.lb-close, .lb-prev, .lb-next {
+  position: absolute;
+  color: #fff;
+  font-size: 2.6rem;
+  line-height: 1;
+  padding: 12px 18px;
+  transition: color 0.2s;
+}
+.lb-close:hover, .lb-prev:hover, .lb-next:hover { color: var(--red); }
+.lb-close { top: 12px; right: 12px; }
+.lb-prev { left: 12px; top: 50%; transform: translateY(-50%); font-size: 3.5rem; }
+.lb-next { right: 12px; top: 50%; transform: translateY(-50%); font-size: 3.5rem; }
+
+/* <span class="lb-counter"> เลขรูป 3 / 10 */
+.lb-counter {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff;
+  font-family: var(--font-heading);
+  letter-spacing: 0.1em;
+}
+
+
+/* =========================================================
+   แอนิเมชันตอนเลื่อนเจอ (keyframes "reveal" อยู่ใน base.css)
+   ========================================================= */
+@supports (animation-timeline: view()) {
+  .masonry-item {
+    animation: reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+@media (max-width: 760px) {
+  .album-title { text-shadow: 4px 4px 0 var(--red); }
+}
