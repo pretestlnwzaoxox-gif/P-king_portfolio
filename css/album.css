@@ -173,6 +173,14 @@
 }
 
 
+/* ---------- ภาษาไทย ---------- */
+html:lang(th) .back-link,
+html:lang(th) .album-cat,
+html:lang(th) .album-nav span { letter-spacing: 0; }
+html:lang(th) .album-title { line-height: 1.25; }
+html:lang(th) .album-nav strong { line-height: 1.35; }
+
+
 /* =========================================================
    แอนิเมชันตอนเลื่อนเจอ (keyframes "reveal" อยู่ใน base.css)
    ========================================================= */

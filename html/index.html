@@ -12,16 +12,21 @@
     <header class="site-header">
         <nav class="nav container">
             <a href="#hero" class="nav-logo" >Patipan kamkueang</a>
-            <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">
+            <button class="nav-toggle" data-i18n-aria="nav.menu" aria-label="Open menu" aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
             <ul class="nav-links">
-                <li><a href="#about">About</a></li>
-                <li><a href="#education">Education</a></li>
-                <li><a href="#albums">Photos</a></li>
-                <li><a href="#videos">Videos</a></li>
-                <li><a href="#activities">Activities</a></li>
-                <li><a href="#contact" class="nav-cta">Contact</a></li>
+                <li><a href="#about" data-i18n="nav.about">About</a></li>
+                <li><a href="#education" data-i18n="nav.education">Education</a></li>
+                <li><a href="#albums" data-i18n="nav.photos">Photos</a></li>
+                <li><a href="#videos" data-i18n="nav.videos">Videos</a></li>
+                <li><a href="#activities" data-i18n="nav.activities">Activities</a></li>
+                <li><a href="#contact" class="nav-cta" data-i18n="nav.contact">Contact</a></li>
+                <li class="lang-item">
+                    <div class="lang-switch" role="group" data-i18n-aria="lang.label" aria-label="Language">
+                        <button type="button" data-lang="th" lang="th">TH</button><span aria-hidden="true">|</span><button type="button" data-lang="en" lang="en">EN</button>
+                    </div>
+                </li>
             </ul>
         </nav>
     </header>
@@ -54,13 +59,13 @@
             <div class="hero-intro-bar">
                 <div class="container hero-intro-inner">
                     <div class="hero-intro-text">
-                        <p class="hero-hello">Hello, I'm <span data-site-name></span></p>
+                        <p class="hero-hello"><span data-i18n="hero.hello">Hello, I'm</span> <span data-site-name></span></p>
                         <p class="hero-tagline" id="hero-tagline"></p>
                         <p class="hero-intro" id="hero-intro"></p>
                     </div>
                     <div class="hero-actions">
-                        <a href="#albums" class="btn btn-red">View my work</a>
-                        <a href="#contact" class="btn btn-outline">Contact me</a>
+                        <a href="#albums" class="btn btn-red" data-i18n="hero.viewWork">View my work</a>
+                        <a href="#contact" class="btn btn-outline" data-i18n="hero.contact">Contact me</a>
                     </div>
                 </div>
             </div>
@@ -71,23 +76,23 @@
             <div class="container">
                 <div class="section-head">
                     <span class="section-num">01</span>
-                    <h2 class="section-title">About Me</h2>
+                    <h2 class="section-title" data-i18n="about.title">About Me</h2>
                 </div>
                 <div class="about-grid">
-                    <figure class="about-photo"><img id="about-photo" alt="Profile photo"></figure>
+                    <figure class="about-photo"><img id="about-photo" data-i18n-alt="about.photoAlt" alt="Profile photo"></figure>
                     <div class="about-body">
                         <p class="about-background" id="about-background"></p>
                         <div class="about-cols">
                             <div>
-                                <h3>Interests</h3>
+                                <h3 data-i18n="about.interests">Interests</h3>
                                 <ul class="tags" id="about-interests"></ul>
                             </div>
                             <div>
-                                <h3>Strengths</h3>
+                                <h3 data-i18n="about.strengths">Strengths</h3>
                                 <ul class="list" id="about-strengths"></ul>
                             </div>
                             <div>
-                                <h3>Experience</h3>
+                                <h3 data-i18n="about.experience">Experience</h3>
                                 <ul class="list" id="about-experience"></ul>
                             </div>
                         </div>
@@ -101,7 +106,7 @@
             <div class="container">
                 <div class="section-head">
                     <span class="section-num">02</span>
-                    <h2 class="section-title">Education</h2>
+                    <h2 class="section-title" data-i18n="education.title">Education</h2>
                 </div>
                 <ol class="timeline" id="education-list"></ol>
             </div>
@@ -112,7 +117,7 @@
             <div class="container">
                 <div class="section-head">
                     <span class="section-num">03</span>
-                    <h2 class="section-title">Photo Albums</h2>
+                    <h2 class="section-title" data-i18n="albums.title">Photo Albums</h2>
                 </div>
                 <div class="filters" id="album-filters"></div>
                 <div class="album-grid" id="album-grid"></div>
@@ -124,7 +129,7 @@
             <div class="container">
                 <div class="section-head">
                     <span class="section-num">04</span>
-                    <h2 class="section-title">Video Content</h2>
+                    <h2 class="section-title" data-i18n="videos.title">Video Content</h2>
                 </div>
                 <div class="video-grid" id="video-grid"></div>
             </div>
@@ -135,7 +140,7 @@
             <div class="container">
                 <div class="section-head">
                     <span class="section-num">05</span>
-                    <h2 class="section-title">Activities &amp; Experience</h2>
+                    <h2 class="section-title" data-i18n="activities.title">Activities &amp; Experience</h2>
                 </div>
                 <div class="activity-list" id="activity-list"></div>
             </div>
@@ -146,9 +151,9 @@
             <div class="container">
                 <div class="section-head">
                     <span class="section-num">06</span>
-                    <h2 class="section-title">Let's Work Together</h2>
+                    <h2 class="section-title" data-i18n="contact.title">Let's Work Together</h2>
                 </div>
-                <p class="contact-lead">Want a shoot, a collab, or content for your brand? Follow my work or send me a message.</p>
+                <p class="contact-lead" data-i18n="contact.lead">Want a shoot, a collab, or content for your brand? Follow my work or send me a message.</p>
                 <div class="social-grid" id="social-grid"></div>
             </div>
         </section>
@@ -156,11 +161,12 @@
 
     <footer class="site-footer">
         <div class="container footer-inner">
-            <span>© <span id="year"></span> Patipan kamkueang</span>. All rights reserved.</span>
-            <a href="#hero">Back to top ↑</a>
+            <span>© <span id="year"></span> Patipan kamkueang. <span data-i18n="footer.rights">All rights reserved.</span></span>
+            <a href="#hero" data-i18n="footer.top">Back to top ↑</a>
         </div>
     </footer>
 
+    <script src="../js/i18n.js"></script>
     <script src="../js/data.js"></script>
     <script src="../js/main.js"></script>
 </body>

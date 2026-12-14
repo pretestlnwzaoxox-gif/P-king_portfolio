@@ -12,7 +12,12 @@
     <header class="site-header">
         <nav class="nav container">
             <a href="index.html" class="nav-logo" data-site-name></a>
-            <a href="index.html#albums" class="back-link">← All albums</a>
+            <div class="nav-right">
+                <a href="index.html#albums" class="back-link" data-i18n="album.back">← All albums</a>
+                <div class="lang-switch" role="group" data-i18n-aria="lang.label" aria-label="Language">
+                    <button type="button" data-lang="th" lang="th">TH</button><span aria-hidden="true">|</span><button type="button" data-lang="en" lang="en">EN</button>
+                </div>
+            </div>
         </nav>
     </header>
 
@@ -36,20 +41,21 @@
 
     <!-- Lightbox -->
     <div class="lightbox" id="lightbox" hidden>
-        <button class="lb-close" aria-label="Close">×</button>
-        <button class="lb-prev" aria-label="Previous photo">‹</button>
+        <button class="lb-close" data-i18n-aria="lb.close" aria-label="Close">×</button>
+        <button class="lb-prev" data-i18n-aria="lb.prev" aria-label="Previous photo">‹</button>
         <img class="lb-img" alt="">
-        <button class="lb-next" aria-label="Next photo">›</button>
+        <button class="lb-next" data-i18n-aria="lb.next" aria-label="Next photo">›</button>
         <span class="lb-counter"></span>
     </div>
 
     <footer class="site-footer">
         <div class="container footer-inner">
-            <span>© <span id="year"></span> <span data-site-name></span>. All rights reserved.</span>
-            <a href="index.html#contact">Contact me →</a>
+            <span>© <span id="year"></span> <span data-site-name></span>. <span data-i18n="footer.rights">All rights reserved.</span></span>
+            <a href="index.html#contact" data-i18n="footer.contact">Contact me →</a>
         </div>
     </footer>
 
+    <script src="../js/i18n.js"></script>
     <script src="../js/data.js"></script>
     <script src="../js/main.js"></script>
 </body>
