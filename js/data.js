@@ -1,6 +1,9 @@
 /* =========================================================
    SITE CONTENT — edit everything here.
 
+   ภาษา: ข้อความที่แปลได้เขียนเป็น { en: "English", th: "ภาษาไทย" }
+   ถ้าใส่เป็นข้อความเดียว (ไม่มี en/th) จะแสดงเหมือนกันทั้งสองภาษา
+
    รูปภาพ: ตอนนี้เว้นว่างไว้ทั้งหมด (เว็บแสดงเฉพาะตัวอักษร)
    เพิ่มรูปทีหลังได้โดยใส่ไฟล์ไว้ในโฟลเดอร์ /images แล้วใส่ path เช่น
      cover: "../images/albums/portraits/cover.jpg"
@@ -10,10 +13,15 @@
 
 const SITE = {
   name: "P'King",
-  role: "Photographer / Content Creator",
-  tagline: "Capturing light, people and stories — one frame at a time.",
-  intro:
-    "I'm a photographer and content creator who loves turning real moments into images and short videos that people feel. I shoot portraits, events and lifestyle stories, and I make content that's bold, honest and full of energy.",
+  role: { en: "Photographer / Content Creator", th: "ช่างภาพ / คอนเทนต์ครีเอเตอร์" },
+  tagline: {
+    en: "Capturing light, people and stories — one frame at a time.",
+    th: "เก็บแสง ผู้คน และเรื่องราว ทีละเฟรม",
+  },
+  intro: {
+    en: "I'm a photographer and content creator who loves turning real moments into images and short videos that people feel. I shoot portraits, events and lifestyle stories, and I make content that's bold, honest and full of energy.",
+    th: "ช่างภาพและคอนเทนต์ครีเอเตอร์ที่หลงใหลการเปลี่ยนช่วงเวลาจริงให้เป็นภาพและวิดีโอสั้นที่คนดูแล้วรู้สึกได้ ถ่ายพอร์ตเทรต งานอีเวนต์ และไลฟ์สไตล์ พร้อมทำคอนเทนต์ที่กล้า จริงใจ และเต็มไปด้วยพลัง",
+  },
 
   // รูปตัวคุณ 3 รูปสำหรับหน้าปก เช่น
   // { src: "../images/hero/01.jpg", alt: "Portrait of me" },
@@ -21,34 +29,42 @@ const SITE = {
 
   profile: {
     photo: "",             // รูปโปรไฟล์ เช่น "../images/profile.jpg"
-    background:
-      "I started taking photos with my phone in high school and quickly fell in love with telling stories through images. Since then I've shot for campus events, local brands and friends' projects, while building my own audience on social media.",
-    interests: ["Portrait photography", "Street & travel", "Short-form video", "Color grading", "Visual storytelling"],
+    background: {
+      en: "I started taking photos with my phone in high school and quickly fell in love with telling stories through images. Since then I've shot for campus events, local brands and friends' projects, while building my own audience on social media.",
+      th: "เริ่มถ่ายรูปด้วยมือถือตั้งแต่สมัยมัธยม แล้วก็หลงรักการเล่าเรื่องผ่านภาพตั้งแต่นั้น หลังจากนั้นได้ถ่ายงานกิจกรรมในมหาวิทยาลัย แบรนด์ท้องถิ่น และโปรเจกต์ของเพื่อนๆ ควบคู่กับการสร้างผู้ติดตามของตัวเองบนโซเชียลมีเดีย",
+    },
+    interests: [
+      { en: "Portrait photography", th: "ถ่ายภาพบุคคล" },
+      { en: "Street & travel", th: "สตรีทและท่องเที่ยว" },
+      { en: "Short-form video", th: "วิดีโอสั้น" },
+      { en: "Color grading", th: "การเกรดสี" },
+      { en: "Visual storytelling", th: "เล่าเรื่องด้วยภาพ" },
+    ],
     strengths: [
-      "Directing people so they look natural on camera",
-      "Fast turnaround from shoot to edit",
-      "Strong eye for color, light and composition",
-      "Planning content that fits each platform",
+      { en: "Directing people so they look natural on camera", th: "กำกับให้แบบดูเป็นธรรมชาติหน้ากล้อง" },
+      { en: "Fast turnaround from shoot to edit", th: "ถ่ายและตัดต่อเสร็จไว" },
+      { en: "Strong eye for color, light and composition", th: "มีสายตาเรื่องสี แสง และองค์ประกอบภาพ" },
+      { en: "Planning content that fits each platform", th: "วางแผนคอนเทนต์ให้เหมาะกับแต่ละแพลตฟอร์ม" },
     ],
     experience: [
-      "3+ years of photography for events and portraits",
-      "Content creation for small businesses and personal brand",
-      "Editing in Lightroom, Photoshop, Premiere Pro and CapCut",
+      { en: "3+ years of photography for events and portraits", th: "ถ่ายภาพงานอีเวนต์และพอร์ตเทรตมากกว่า 3 ปี" },
+      { en: "Content creation for small businesses and personal brand", th: "ทำคอนเทนต์ให้ธุรกิจขนาดเล็กและแบรนด์ส่วนตัว" },
+      { en: "Editing in Lightroom, Photoshop, Premiere Pro and CapCut", th: "ตัดต่อและแต่งภาพด้วย Lightroom, Photoshop, Premiere Pro และ CapCut" },
     ],
   },
 
   // Oldest first (chronological order)
   education: [
     {
-      level: "High School",
-      institution: "Your High School Name",
-      field: "Science – Mathematics Program",
+      level: { en: "High School", th: "มัธยมศึกษาตอนปลาย" },
+      institution: { en: "Your High School Name", th: "ชื่อโรงเรียนของคุณ" },
+      field: { en: "Science – Mathematics Program", th: "แผนการเรียนวิทย์ – คณิต" },
       dates: "2017 – 2020",
     },
     {
-      level: "Bachelor's Degree",
-      institution: "Your University Name",
-      field: "Communication Arts — Digital Media",
+      level: { en: "Bachelor's Degree", th: "ปริญญาตรี" },
+      institution: { en: "Your University Name", th: "ชื่อมหาวิทยาลัยของคุณ" },
+      field: { en: "Communication Arts — Digital Media", th: "นิเทศศาสตร์ — สื่อดิจิทัล" },
       dates: "2020 – 2024",
     },
   ],
@@ -63,36 +79,49 @@ const SITE = {
   ],
 
   // Each album opens album.html?id=<id>
+  // category ใช้ en เป็นตัวจัดกลุ่มปุ่มกรอง — อัลบั้มหมวดเดียวกันต้องใช้ en ตรงกัน
   albums: [
     {
       id: "portraits",
-      title: "Portraits",
-      category: "People",
-      description: "Natural-light portraits of friends, creatives and clients.",
+      title: { en: "Portraits", th: "พอร์ตเทรต" },
+      category: { en: "People", th: "บุคคล" },
+      description: {
+        en: "Natural-light portraits of friends, creatives and clients.",
+        th: "ภาพพอร์ตเทรตแสงธรรมชาติของเพื่อน ครีเอทีฟ และลูกค้า",
+      },
       cover: "",
       photos: [],
     },
     {
       id: "events",
-      title: "Events",
-      category: "Events",
-      description: "Concerts, ceremonies and campus events.",
+      title: { en: "Events", th: "อีเวนต์" },
+      category: { en: "Events", th: "อีเวนต์" },
+      description: {
+        en: "Concerts, ceremonies and campus events.",
+        th: "คอนเสิร์ต พิธีการ และกิจกรรมในมหาวิทยาลัย",
+      },
       cover: "",
       photos: [],
     },
     {
       id: "street",
-      title: "Street & Travel",
-      category: "Travel",
-      description: "City corners, markets and trips.",
+      title: { en: "Street & Travel", th: "สตรีทและท่องเที่ยว" },
+      category: { en: "Travel", th: "ท่องเที่ยว" },
+      description: {
+        en: "City corners, markets and trips.",
+        th: "มุมเมือง ตลาด และการเดินทาง",
+      },
       cover: "",
       photos: [],
     },
     {
       id: "product",
-      title: "Product & Brand",
-      category: "Commercial",
-      description: "Product shots and brand content for small businesses.",
+      title: { en: "Product & Brand", th: "สินค้าและแบรนด์" },
+      category: { en: "Commercial", th: "งานคอมเมอร์เชียล" },
+      description: {
+        en: "Product shots and brand content for small businesses.",
+        th: "ภาพสินค้าและคอนเทนต์แบรนด์สำหรับธุรกิจขนาดเล็ก",
+      },
       cover: "",
       photos: [],
     },
@@ -101,29 +130,29 @@ const SITE = {
   // Clicking a video opens the original post in a new tab
   videos: [
     {
-      title: "A day behind the camera",
-      description: "Vlog of a full event shoot, start to finish.",
+      title: { en: "A day behind the camera", th: "หนึ่งวันหลังกล้อง" },
+      description: { en: "Vlog of a full event shoot, start to finish.", th: "วล็อกถ่ายงานอีเวนต์ตั้งแต่ต้นจนจบ" },
       platform: "TikTok",
       cover: "",
       url: "https://tiktok.com/@yourhandle",
     },
     {
-      title: "3 portrait lighting tricks",
-      description: "Quick tips using only window light.",
+      title: { en: "3 portrait lighting tricks", th: "3 เทคนิคจัดแสงถ่ายพอร์ตเทรต" },
+      description: { en: "Quick tips using only window light.", th: "ทริคสั้นๆ ใช้แค่แสงจากหน้าต่าง" },
       platform: "Instagram",
       cover: "",
       url: "https://instagram.com/yourhandle",
     },
     {
-      title: "Night street walk",
-      description: "Cinematic street footage in the city.",
+      title: { en: "Night street walk", th: "เดินถ่ายสตรีทยามค่ำ" },
+      description: { en: "Cinematic street footage in the city.", th: "ฟุตเทจสตรีทในเมืองสไตล์ซีเนมาติก" },
       platform: "TikTok",
       cover: "",
       url: "https://tiktok.com/@yourhandle",
     },
     {
-      title: "Editing my photos",
-      description: "My color grading workflow in Lightroom.",
+      title: { en: "Editing my photos", th: "แต่งภาพของฉัน" },
+      description: { en: "My color grading workflow in Lightroom.", th: "ขั้นตอนเกรดสีใน Lightroom" },
       platform: "YouTube",
       cover: "",
       url: "https://youtube.com/@yourchannel",
@@ -133,32 +162,44 @@ const SITE = {
   // Newest first
   activities: [
     {
-      title: "Official Photographer — University Graduation",
-      role: "Lead photographer",
+      title: { en: "Official Photographer — University Graduation", th: "ช่างภาพทางการ — งานรับปริญญา" },
+      role: { en: "Lead photographer", th: "หัวหน้าช่างภาพ" },
       date: "2024",
       image: "",
-      description: "Covered the ceremony and portraits for 300+ graduates with a team of four.",
+      description: {
+        en: "Covered the ceremony and portraits for 300+ graduates with a team of four.",
+        th: "ถ่ายพิธีและภาพบัณฑิตกว่า 300 คน ร่วมกับทีมงาน 4 คน",
+      },
     },
     {
-      title: "Music Festival Content Team",
-      role: "Photo & short-form video",
+      title: { en: "Music Festival Content Team", th: "ทีมคอนเทนต์เทศกาลดนตรี" },
+      role: { en: "Photo & short-form video", th: "ภาพนิ่งและวิดีโอสั้น" },
       date: "2023",
       image: "",
-      description: "Shot and edited same-day reels and photo recaps for the festival's social channels.",
+      description: {
+        en: "Shot and edited same-day reels and photo recaps for the festival's social channels.",
+        th: "ถ่ายและตัดต่อรีลส์กับภาพสรุปงานแบบวันต่อวัน ให้ช่องทางโซเชียลของเทศกาล",
+      },
     },
     {
-      title: "Lightroom & Color Grading Workshop",
-      role: "Participant",
+      title: { en: "Lightroom & Color Grading Workshop", th: "เวิร์กช็อป Lightroom และการเกรดสี" },
+      role: { en: "Participant", th: "ผู้เข้าร่วม" },
       date: "2023",
       image: "",
-      description: "Two-day training on professional editing workflows and color theory.",
+      description: {
+        en: "Two-day training on professional editing workflows and color theory.",
+        th: "อบรม 2 วัน เรื่องขั้นตอนการแต่งภาพระดับมืออาชีพและทฤษฎีสี",
+      },
     },
     {
-      title: "Local Café Brand Campaign",
-      role: "Photographer / Creator",
+      title: { en: "Local Café Brand Campaign", th: "แคมเปญแบรนด์คาเฟ่ท้องถิ่น" },
+      role: { en: "Photographer / Creator", th: "ช่างภาพ / ครีเอเตอร์" },
       date: "2022",
       image: "",
-      description: "Created product photos and TikTok content for a new menu launch.",
+      description: {
+        en: "Created product photos and TikTok content for a new menu launch.",
+        th: "ถ่ายภาพสินค้าและทำคอนเทนต์ TikTok สำหรับเปิดตัวเมนูใหม่",
+      },
     },
   ],
 };

@@ -658,6 +658,20 @@
 
 
 /* =========================================================
+   ภาษาไทย — ตัวไทยไม่เว้นระยะตัวอักษร และต้องการบรรทัดสูงกว่า
+   ========================================================= */
+html:lang(th) .hero-hello,
+html:lang(th) .about-cols h3,
+html:lang(th) .filter,
+html:lang(th) .album-meta,
+html:lang(th) .album-cover::after,
+html:lang(th) .activity-role { letter-spacing: 0; }
+html:lang(th) .about-background { line-height: 1.9; }
+html:lang(th) .album-info h3 { line-height: 1.35; }
+html:lang(th) .album-cover::after { content: "ดูอัลบั้ม →"; }
+
+
+/* =========================================================
    แอนิเมชันตอนเลื่อนเจอ (keyframes "reveal" อยู่ใน base.css)
    ========================================================= */
 @supports (animation-timeline: view()) {

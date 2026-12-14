@@ -1,4 +1,7 @@
-/* Renders the content from data.js into index.html and album.html */
+/* Renders the content from data.js into index.html and album.html
+   ข้อความแปลภาษาผ่าน t() / tr() จาก i18n.js
+   render...() วาดข้อความ (เรียกซ้ำได้ตอนเปลี่ยนภาษา)
+   setup...()  ผูก event (เรียกครั้งเดียว) */
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s = "") =>
@@ -6,6 +9,9 @@ const esc = (s = "") =>
 
 // ช่องรูปที่ยังว่าง ("" หรือ []) จะไม่ถูกสร้างเป็น <img> — เว็บแสดงเฉพาะตัวอักษร
 const hasImg = (src) => typeof src === "string" && src.trim() !== "";
+
+// ใช้ชื่อหมวดภาษาอังกฤษเป็นตัวจัดกลุ่ม (ไม่เปลี่ยนตามภาษา)
+const catKey = (a) => (a.category && a.category.en) || tr(a.category);
 
 const ICONS = {
   Instagram: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
@@ -17,112 +23,99 @@ const ICONS = {
 
 function fillCommon() {
   document.querySelectorAll("[data-site-name]").forEach((el) => (el.textContent = SITE.name));
-  document.querySelectorAll("[data-site-role]").forEach((el) => (el.textContent = SITE.role));
+  document.querySelectorAll("[data-site-role]").forEach((el) => (el.textContent = tr(SITE.role)));
   const year = $("#year");
   if (year) year.textContent = new Date().getFullYear();
 }
 
-/* ---------- Home page ---------- */
+/* =========================================================
+   Home page
+   ========================================================= */
+let currentCat = "All";
+
 function renderHome() {
-  document.title = `${SITE.name} — ${SITE.role}`;
-  $("#hero-tagline").textContent = SITE.tagline;
-  $("#hero-intro").textContent = SITE.intro;
+  document.title = `${SITE.name} — ${tr(SITE.role)}`;
+  $("#hero-tagline").textContent = tr(SITE.tagline);
+  $("#hero-intro").textContent = tr(SITE.intro);
   $("#hero-collage").innerHTML = SITE.heroPhotos
     .filter((p) => hasImg(p.src))
-    .map((p, i) => `<figure class="collage-item c${i + 1}"><img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="eager"></figure>`)
+    .map((p, i) => `<figure class="collage-item c${i + 1}"><img src="${esc(p.src)}" alt="${esc(tr(p.alt))}" loading="eager"></figure>`)
     .join("");
 
   // Profile
   const pr = SITE.profile;
   if (hasImg(pr.photo)) {
     $("#about-photo").src = pr.photo;
-  } else {
+  } else if ($(".about-photo")) {
     $(".about-photo").remove();
     $(".about-grid").classList.add("no-photo");
   }
-  $("#about-background").textContent = pr.background;
-  $("#about-interests").innerHTML = pr.interests.map((t) => `<li>${esc(t)}</li>`).join("");
-  $("#about-strengths").innerHTML = pr.strengths.map((t) => `<li>${esc(t)}</li>`).join("");
-  $("#about-experience").innerHTML = pr.experience.map((t) => `<li>${esc(t)}</li>`).join("");
+  $("#about-background").textContent = tr(pr.background);
+  $("#about-interests").innerHTML = pr.interests.map((x) => `<li>${esc(tr(x))}</li>`).join("");
+  $("#about-strengths").innerHTML = pr.strengths.map((x) => `<li>${esc(tr(x))}</li>`).join("");
+  $("#about-experience").innerHTML = pr.experience.map((x) => `<li>${esc(tr(x))}</li>`).join("");
 
   // Education
   $("#education-list").innerHTML = SITE.education
     .map(
       (e) => `<li class="tl-item">
-        <span class="tl-dates">${esc(e.dates)}</span>
+        <span class="tl-dates">${esc(tr(e.dates))}</span>
         <div class="tl-body">
-          <h3>${esc(e.level)}</h3>
-          <p class="tl-inst">${esc(e.institution)}</p>
-          <p class="tl-field">${esc(e.field)}</p>
+          <h3>${esc(tr(e.level))}</h3>
+          <p class="tl-inst">${esc(tr(e.institution))}</p>
+          <p class="tl-field">${esc(tr(e.field))}</p>
         </div>
       </li>`
     )
     .join("");
 
-  // Albums + filters
-  const cats = ["All", ...new Set(SITE.albums.map((a) => a.category))];
-  const filters = $("#album-filters");
-  filters.innerHTML = cats
-    .map((c, i) => `<button class="filter${i === 0 ? " active" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`)
-    .join("");
-  const drawAlbums = (cat) => {
-    $("#album-grid").innerHTML = SITE.albums
-      .filter((a) => cat === "All" || a.category === cat)
-      .map(
-        (a) => `<a class="album-card${hasImg(a.cover) ? "" : " no-photo"}" href="album.html?id=${encodeURIComponent(a.id)}">
-          ${hasImg(a.cover) ? `<div class="album-cover"><img src="${esc(a.cover)}" alt="${esc(a.title)}" loading="lazy"></div>` : ""}
-          <div class="album-info">
-            <span class="album-meta">${esc(a.category)}${a.photos.length ? ` · ${a.photos.length} photos` : ""}</span>
-            <h3>${esc(a.title)}</h3>
-            ${hasImg(a.cover) ? "" : `<p class="album-desc-short">${esc(a.description)}</p><span class="card-link">View album →</span>`}
-          </div>
-        </a>`
-      )
-      .join("");
-  };
-  filters.addEventListener("click", (e) => {
-    const btn = e.target.closest(".filter");
-    if (!btn) return;
-    filters.querySelectorAll(".filter").forEach((b) => b.classList.toggle("active", b === btn));
-    drawAlbums(btn.dataset.cat);
+  // Album filters (ปุ่ม) — data-cat เป็นภาษาอังกฤษเสมอ, ป้ายแสดงตามภาษา
+  const cats = [];
+  SITE.albums.forEach((a) => {
+    if (!cats.some((c) => c.key === catKey(a))) cats.push({ key: catKey(a), label: tr(a.category) });
   });
-  drawAlbums("All");
+  $("#album-filters").innerHTML = [{ key: "All", label: t("albums.all") }, ...cats]
+    .map((c) => `<button class="filter${c.key === currentCat ? " active" : ""}" data-cat="${esc(c.key)}">${esc(c.label)}</button>`)
+    .join("");
+  drawAlbums();
 
   // Videos
   $("#video-grid").innerHTML = SITE.videos
-    .map(
-      (v) => hasImg(v.cover)
+    .map((v) => {
+      const title = tr(v.title), desc = tr(v.description);
+      return hasImg(v.cover)
         ? `<a class="video-card" href="${esc(v.url)}" target="_blank" rel="noopener">
         <div class="video-cover">
-          <img src="${esc(v.cover)}" alt="${esc(v.title)}" loading="lazy">
+          <img src="${esc(v.cover)}" alt="${esc(title)}" loading="lazy">
           <span class="video-platform">${esc(v.platform)}</span>
           <span class="video-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
         </div>
-        <h3>${esc(v.title)}</h3>
-        <p>${esc(v.description)}</p>
+        <h3>${esc(title)}</h3>
+        <p>${esc(desc)}</p>
       </a>`
         : `<a class="video-card no-photo" href="${esc(v.url)}" target="_blank" rel="noopener">
         <span class="video-platform">${esc(v.platform)}</span>
-        <h3>${esc(v.title)}</h3>
-        <p>${esc(v.description)}</p>
-        <span class="card-link">Watch on ${esc(v.platform)} →</span>
-      </a>`
-    )
+        <h3>${esc(title)}</h3>
+        <p>${esc(desc)}</p>
+        <span class="card-link">${esc(t("videos.watch", { p: v.platform }))}</span>
+      </a>`;
+    })
     .join("");
 
   // Activities
   $("#activity-list").innerHTML = SITE.activities
-    .map(
-      (a) => `<article class="activity${hasImg(a.image) ? "" : " no-photo"}">
-        ${hasImg(a.image) ? `<div class="activity-img"><img src="${esc(a.image)}" alt="${esc(a.title)}" loading="lazy"></div>` : ""}
+    .map((a) => {
+      const title = tr(a.title);
+      return `<article class="activity${hasImg(a.image) ? "" : " no-photo"}">
+        ${hasImg(a.image) ? `<div class="activity-img"><img src="${esc(a.image)}" alt="${esc(title)}" loading="lazy"></div>` : ""}
         <div class="activity-body">
-          <span class="activity-date">${esc(a.date)}</span>
-          <h3>${esc(a.title)}</h3>
-          <p class="activity-role">${esc(a.role)}</p>
-          <p>${esc(a.description)}</p>
+          <span class="activity-date">${esc(tr(a.date))}</span>
+          <h3>${esc(title)}</h3>
+          <p class="activity-role">${esc(tr(a.role))}</p>
+          <p>${esc(tr(a.description))}</p>
         </div>
-      </article>`
-    )
+      </article>`;
+    })
     .join("");
 
   // Socials
@@ -131,14 +124,51 @@ function renderHome() {
     .map(
       (s) => `<a class="social-card" href="${esc(s.url)}" ${s.url.startsWith("mailto:") ? "" : 'target="_blank" rel="noopener"'}>
         <span class="social-icon">${ICONS[s.name] || ""}</span>
-        <span class="social-text"><strong>${esc(s.name)}</strong><span>${esc(s.handle)}</span></span>
+        <span class="social-text"><strong>${esc(s.name)}</strong><span>${esc(tr(s.handle))}</span></span>
         <span class="social-arrow">→</span>
       </a>`
     )
     .join("");
+}
 
+function drawAlbums() {
+  $("#album-grid").innerHTML = SITE.albums
+    .filter((a) => currentCat === "All" || catKey(a) === currentCat)
+    .map((a) => {
+      const title = tr(a.title);
+      const count = a.photos.length ? ` · ${t("albums.count", { n: a.photos.length })}` : "";
+      return `<a class="album-card${hasImg(a.cover) ? "" : " no-photo"}" href="album.html?id=${encodeURIComponent(a.id)}">
+          ${hasImg(a.cover) ? `<div class="album-cover"><img src="${esc(a.cover)}" alt="${esc(title)}" loading="lazy"></div>` : ""}
+          <div class="album-info">
+            <span class="album-meta">${esc(tr(a.category))}${esc(count)}</span>
+            <h3>${esc(title)}</h3>
+            ${hasImg(a.cover) ? "" : `<p class="album-desc-short">${esc(tr(a.description))}</p><span class="card-link">${esc(t("albums.view"))}</span>`}
+          </div>
+        </a>`;
+    })
+    .join("");
+}
+
+function setupFilters() {
+  const filters = $("#album-filters");
+  filters.addEventListener("click", (e) => {
+    const btn = e.target.closest(".filter");
+    if (!btn) return;
+    currentCat = btn.dataset.cat;
+    filters.querySelectorAll(".filter").forEach((b) => b.classList.toggle("active", b === btn));
+    drawAlbums();
+  });
+}
+
+function initHome() {
+  renderHome();
+  setupFilters();
   setupNav();
   setupHeroScroll();
+  setupLangSwitch(() => {
+    fillCommon();
+    renderHome();
+  });
 }
 
 /* PORTFOLIO + "content creator" แยกออกจากกันตอนเลื่อนลง
@@ -198,44 +228,58 @@ function setupNav() {
   document.querySelectorAll("main section[id]").forEach((s) => obs.observe(s));
 }
 
-/* ---------- Album page ---------- */
-function renderAlbum() {
+/* =========================================================
+   Album page
+   ========================================================= */
+function initAlbum() {
   const id = new URLSearchParams(location.search).get("id");
   const idx = SITE.albums.findIndex((a) => a.id === id);
   const album = SITE.albums[idx];
+  const photos = album ? album.photos.filter(hasImg) : [];
 
-  if (!album) {
-    $("#album-title").textContent = "Album not found";
-    $("#album-desc").innerHTML = 'Go back to <a href="index.html#albums">all albums</a>.';
-    return;
-  }
+  const render = () => {
+    if (!album) {
+      document.title = `${t("album.notFound")} — ${SITE.name}`;
+      $("#album-title").textContent = t("album.notFound");
+      $("#album-desc").innerHTML = t("album.goBack");   // ข้อความคงที่จาก i18n.js (มีลิงก์)
+      return;
+    }
+    const title = tr(album.title);
+    document.title = `${title} — ${SITE.name}`;
+    $("#album-cat").textContent = tr(album.category);
+    $("#album-title").textContent = title;
+    $("#album-desc").textContent = tr(album.description);
+    $("#album-count").textContent = album.photos.length ? t("albums.count", { n: album.photos.length }) : "";
 
-  document.title = `${album.title} — ${SITE.name}`;
-  $("#album-cat").textContent = album.category;
-  $("#album-title").textContent = album.title;
-  $("#album-desc").textContent = album.description;
-  $("#album-count").textContent = album.photos.length ? `${album.photos.length} photos` : "";
-
-  const photos = album.photos.filter(hasImg);
-  $("#album-photos").innerHTML = photos
-    .map(
-      (src, i) => `<button class="masonry-item" data-i="${i}" aria-label="Open photo ${i + 1}">
-        <img src="${esc(src)}" alt="${esc(album.title)} photo ${i + 1}" loading="lazy">
+    $("#album-photos").innerHTML = photos
+      .map(
+        (src, i) => `<button class="masonry-item" data-i="${i}" aria-label="${esc(t("album.openPhoto", { n: i + 1 }))}">
+        <img src="${esc(src)}" alt="${esc(t("album.photoAlt", { title, n: i + 1 }))}" loading="lazy">
       </button>`
-    )
-    .join("");
+      )
+      .join("");
 
-  const prev = SITE.albums[(idx - 1 + SITE.albums.length) % SITE.albums.length];
-  const next = SITE.albums[(idx + 1) % SITE.albums.length];
-  if (SITE.albums.length > 1) {
-    $("#album-nav").innerHTML = `
-      <a href="album.html?id=${encodeURIComponent(prev.id)}"><span>← Previous album</span><strong>${esc(prev.title)}</strong></a>
-      <a href="album.html?id=${encodeURIComponent(next.id)}" class="right"><span>Next album →</span><strong>${esc(next.title)}</strong></a>`;
-  }
+    if (SITE.albums.length > 1) {
+      const prev = SITE.albums[(idx - 1 + SITE.albums.length) % SITE.albums.length];
+      const next = SITE.albums[(idx + 1) % SITE.albums.length];
+      $("#album-nav").innerHTML = `
+      <a href="album.html?id=${encodeURIComponent(prev.id)}"><span>${esc(t("album.prev"))}</span><strong>${esc(tr(prev.title))}</strong></a>
+      <a href="album.html?id=${encodeURIComponent(next.id)}" class="right"><span>${esc(t("album.next"))}</span><strong>${esc(tr(next.title))}</strong></a>`;
+    }
+  };
+
+  render();
+  setupLangSwitch(() => {
+    fillCommon();
+    render();
+  });
+
+  if (!album) return;
 
   // ยังไม่มีรูปในอัลบั้มนี้: แสดงข้อความแทน และไม่ต้องเปิด lightbox
   if (!photos.length) {
-    $("#album-photos").insertAdjacentHTML("beforebegin", '<p class="album-empty">Photos coming soon.</p>');
+    $("#album-photos").insertAdjacentHTML("beforebegin", '<p class="album-empty" data-i18n="album.empty"></p>');
+    applyStaticI18n();
     return;
   }
 
@@ -247,7 +291,7 @@ function renderAlbum() {
   const show = (i) => {
     cur = (i + photos.length) % photos.length;
     img.src = photos[cur];
-    img.alt = `${album.title} photo ${cur + 1}`;
+    img.alt = t("album.photoAlt", { title: tr(album.title), n: cur + 1 });
     counter.textContent = `${cur + 1} / ${photos.length}`;
   };
   const open = (i) => {
@@ -286,6 +330,7 @@ function renderAlbum() {
   });
 }
 
+applyStaticI18n();
 fillCommon();
-if ($("#album-photos")) renderAlbum();
-else renderHome();
+if ($("#album-photos")) initAlbum();
+else initHome();
