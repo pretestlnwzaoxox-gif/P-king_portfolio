@@ -4,6 +4,9 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s = "") =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+// ช่องรูปที่ยังว่าง ("" หรือ []) จะไม่ถูกสร้างเป็น <img> — เว็บแสดงเฉพาะตัวอักษร
+const hasImg = (src) => typeof src === "string" && src.trim() !== "";
+
 const ICONS = {
   Instagram: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
   TikTok: '<svg viewBox="0 0 24 24"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.5 2.8 2.4 4.6 5 5"/></svg>',
@@ -25,12 +28,18 @@ function renderHome() {
   $("#hero-tagline").textContent = SITE.tagline;
   $("#hero-intro").textContent = SITE.intro;
   $("#hero-collage").innerHTML = SITE.heroPhotos
+    .filter((p) => hasImg(p.src))
     .map((p, i) => `<figure class="collage-item c${i + 1}"><img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="eager"></figure>`)
     .join("");
 
   // Profile
   const pr = SITE.profile;
-  $("#about-photo").src = pr.photo;
+  if (hasImg(pr.photo)) {
+    $("#about-photo").src = pr.photo;
+  } else {
+    $(".about-photo").remove();
+    $(".about-grid").classList.add("no-photo");
+  }
   $("#about-background").textContent = pr.background;
   $("#about-interests").innerHTML = pr.interests.map((t) => `<li>${esc(t)}</li>`).join("");
   $("#about-strengths").innerHTML = pr.strengths.map((t) => `<li>${esc(t)}</li>`).join("");
@@ -60,11 +69,12 @@ function renderHome() {
     $("#album-grid").innerHTML = SITE.albums
       .filter((a) => cat === "All" || a.category === cat)
       .map(
-        (a) => `<a class="album-card" href="album.html?id=${encodeURIComponent(a.id)}">
-          <div class="album-cover"><img src="${esc(a.cover)}" alt="${esc(a.title)}" loading="lazy"></div>
+        (a) => `<a class="album-card${hasImg(a.cover) ? "" : " no-photo"}" href="album.html?id=${encodeURIComponent(a.id)}">
+          ${hasImg(a.cover) ? `<div class="album-cover"><img src="${esc(a.cover)}" alt="${esc(a.title)}" loading="lazy"></div>` : ""}
           <div class="album-info">
-            <span class="album-meta">${esc(a.category)} · ${a.photos.length} photos</span>
+            <span class="album-meta">${esc(a.category)}${a.photos.length ? ` · ${a.photos.length} photos` : ""}</span>
             <h3>${esc(a.title)}</h3>
+            ${hasImg(a.cover) ? "" : `<p class="album-desc-short">${esc(a.description)}</p><span class="card-link">View album →</span>`}
           </div>
         </a>`
       )
@@ -81,7 +91,8 @@ function renderHome() {
   // Videos
   $("#video-grid").innerHTML = SITE.videos
     .map(
-      (v) => `<a class="video-card" href="${esc(v.url)}" target="_blank" rel="noopener">
+      (v) => hasImg(v.cover)
+        ? `<a class="video-card" href="${esc(v.url)}" target="_blank" rel="noopener">
         <div class="video-cover">
           <img src="${esc(v.cover)}" alt="${esc(v.title)}" loading="lazy">
           <span class="video-platform">${esc(v.platform)}</span>
@@ -90,14 +101,20 @@ function renderHome() {
         <h3>${esc(v.title)}</h3>
         <p>${esc(v.description)}</p>
       </a>`
+        : `<a class="video-card no-photo" href="${esc(v.url)}" target="_blank" rel="noopener">
+        <span class="video-platform">${esc(v.platform)}</span>
+        <h3>${esc(v.title)}</h3>
+        <p>${esc(v.description)}</p>
+        <span class="card-link">Watch on ${esc(v.platform)} →</span>
+      </a>`
     )
     .join("");
 
   // Activities
   $("#activity-list").innerHTML = SITE.activities
     .map(
-      (a) => `<article class="activity">
-        <div class="activity-img"><img src="${esc(a.image)}" alt="${esc(a.title)}" loading="lazy"></div>
+      (a) => `<article class="activity${hasImg(a.image) ? "" : " no-photo"}">
+        ${hasImg(a.image) ? `<div class="activity-img"><img src="${esc(a.image)}" alt="${esc(a.title)}" loading="lazy"></div>` : ""}
         <div class="activity-body">
           <span class="activity-date">${esc(a.date)}</span>
           <h3>${esc(a.title)}</h3>
@@ -121,6 +138,34 @@ function renderHome() {
     .join("");
 
   setupNav();
+  setupHeroScroll();
+}
+
+/* PORTFOLIO + "content creator" แยกออกจากกันตอนเลื่อนลง
+   ส่งค่า --p (0 → 1) ให้ CSS ตามระยะที่เลื่อนผ่าน hero */
+function setupHeroScroll() {
+  const wrap = $(".hero-title-wrap");
+  const hero = $(".hero");
+  if (!wrap || !hero) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  let ticking = false;
+  const update = () => {
+    const p = Math.min(Math.max(window.scrollY / (hero.offsetHeight * 0.8), 0), 1);
+    wrap.style.setProperty("--p", p.toFixed(3));
+    ticking = false;
+  };
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    },
+    { passive: true }
+  );
+  update();
 }
 
 function setupNav() {
@@ -169,9 +214,10 @@ function renderAlbum() {
   $("#album-cat").textContent = album.category;
   $("#album-title").textContent = album.title;
   $("#album-desc").textContent = album.description;
-  $("#album-count").textContent = `${album.photos.length} photos`;
+  $("#album-count").textContent = album.photos.length ? `${album.photos.length} photos` : "";
 
-  $("#album-photos").innerHTML = album.photos
+  const photos = album.photos.filter(hasImg);
+  $("#album-photos").innerHTML = photos
     .map(
       (src, i) => `<button class="masonry-item" data-i="${i}" aria-label="Open photo ${i + 1}">
         <img src="${esc(src)}" alt="${esc(album.title)} photo ${i + 1}" loading="lazy">
@@ -187,16 +233,22 @@ function renderAlbum() {
       <a href="album.html?id=${encodeURIComponent(next.id)}" class="right"><span>Next album →</span><strong>${esc(next.title)}</strong></a>`;
   }
 
+  // ยังไม่มีรูปในอัลบั้มนี้: แสดงข้อความแทน และไม่ต้องเปิด lightbox
+  if (!photos.length) {
+    $("#album-photos").insertAdjacentHTML("beforebegin", '<p class="album-empty">Photos coming soon.</p>');
+    return;
+  }
+
   // Lightbox
   const lb = $("#lightbox");
   const img = $(".lb-img", lb);
   const counter = $(".lb-counter", lb);
   let cur = 0;
   const show = (i) => {
-    cur = (i + album.photos.length) % album.photos.length;
-    img.src = album.photos[cur];
+    cur = (i + photos.length) % photos.length;
+    img.src = photos[cur];
     img.alt = `${album.title} photo ${cur + 1}`;
-    counter.textContent = `${cur + 1} / ${album.photos.length}`;
+    counter.textContent = `${cur + 1} / ${photos.length}`;
   };
   const open = (i) => {
     show(i);
