@@ -3,19 +3,146 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Portfolio</title>
-    <style src="../css/index.css"></style>
+    <title>Portfolio — Photographer / Content Creator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Sacramento&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/index.css">
 </head>
 <body>
-    <header>
-        <h1>PORTFOLIO</h1>
-        <nav>
-            <ul>
-                <li><a href="#about">About Me</a></li>
-                <li><a href="#projects">Projects</a></li>
-                <li><a href="#contact">Contact</a></li>
+    <header class="site-header">
+        <nav class="nav container">
+            <a href="#hero" class="nav-logo" data-site-name></a>
+            <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+            <ul class="nav-links">
+                <li><a href="#about">About</a></li>
+                <li><a href="#education">Education</a></li>
+                <li><a href="#albums">Photos</a></li>
+                <li><a href="#videos">Videos</a></li>
+                <li><a href="#activities">Activities</a></li>
+                <li><a href="#contact" class="nav-cta">Contact</a></li>
             </ul>
         </nav>
     </header>
+
+    <main>
+        <!-- 1. Cover & Introduction -->
+        <section id="hero" class="hero">
+            <div class="container hero-grid">
+                <div class="hero-text">
+                    <p class="hero-hello">Hello, I'm</p>
+                    <h1 class="hero-name" data-site-name></h1>
+                    <p class="hero-role" data-site-role></p>
+                    <p class="hero-tagline" id="hero-tagline"></p>
+                    <p class="hero-intro" id="hero-intro"></p>
+                    <div class="hero-actions">
+                        <a href="#albums" class="btn btn-red">View my work</a>
+                        <a href="#contact" class="btn btn-outline">Contact me</a>
+                    </div>
+                </div>
+                <div class="hero-collage" id="hero-collage"></div>
+            </div>
+        </section>
+
+        <!-- 2. Personal Profile -->
+        <section id="about" class="section">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-num">01</span>
+                    <h2 class="section-title">About Me</h2>
+                </div>
+                <div class="about-grid">
+                    <figure class="about-photo"><img id="about-photo" alt="Profile photo"></figure>
+                    <div class="about-body">
+                        <p class="about-background" id="about-background"></p>
+                        <div class="about-cols">
+                            <div>
+                                <h3>Interests</h3>
+                                <ul class="tags" id="about-interests"></ul>
+                            </div>
+                            <div>
+                                <h3>Strengths</h3>
+                                <ul class="list" id="about-strengths"></ul>
+                            </div>
+                            <div>
+                                <h3>Experience</h3>
+                                <ul class="list" id="about-experience"></ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Education -->
+        <section id="education" class="section section-dark">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-num">02</span>
+                    <h2 class="section-title">Education</h2>
+                </div>
+                <ol class="timeline" id="education-list"></ol>
+            </div>
+        </section>
+
+        <!-- 5. Photo Albums -->
+        <section id="albums" class="section">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-num">03</span>
+                    <h2 class="section-title">Photo Albums</h2>
+                </div>
+                <div class="filters" id="album-filters"></div>
+                <div class="album-grid" id="album-grid"></div>
+            </div>
+        </section>
+
+        <!-- 6. Video Content -->
+        <section id="videos" class="section section-dark">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-num">04</span>
+                    <h2 class="section-title">Video Content</h2>
+                </div>
+                <div class="video-grid" id="video-grid"></div>
+            </div>
+        </section>
+
+        <!-- 7. Activities & Experience -->
+        <section id="activities" class="section">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-num">05</span>
+                    <h2 class="section-title">Activities &amp; Experience</h2>
+                </div>
+                <div class="activity-list" id="activity-list"></div>
+            </div>
+        </section>
+
+        <!-- 4. Contact & Socials -->
+        <section id="contact" class="section contact">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-num">06</span>
+                    <h2 class="section-title">Let's Work Together</h2>
+                </div>
+                <p class="contact-lead">Want a shoot, a collab, or content for your brand? Follow my work or send me a message.</p>
+                <div class="social-grid" id="social-grid"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <span>© <span id="year"></span> <span data-site-name></span>. All rights reserved.</span>
+            <a href="#hero">Back to top ↑</a>
+        </div>
+    </footer>
+
+    <script src="../js/data.js"></script>
+    <script src="../js/main.js"></script>
 </body>
 </html>
