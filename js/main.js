@@ -42,14 +42,8 @@ function renderHome() {
     .map((p, i) => `<figure class="collage-item c${i + 1}"><img src="${esc(p.src)}" alt="${esc(tr(p.alt))}" loading="eager"></figure>`)
     .join("");
 
-  // Profile
+  // Profile (รูปจัดการใน setupAboutPhoto)
   const pr = SITE.profile;
-  if (hasImg(pr.photo)) {
-    $("#about-photo").src = pr.photo;
-  } else if ($(".about-photo")) {
-    $(".about-photo").remove();
-    $(".about-grid").classList.add("no-photo");
-  }
   $("#about-background").textContent = tr(pr.background);
   $("#about-interests").innerHTML = pr.interests.map((x) => `<li>${esc(tr(x))}</li>`).join("");
   $("#about-strengths").innerHTML = pr.strengths.map((x) => `<li>${esc(tr(x))}</li>`).join("");
@@ -165,10 +159,23 @@ function initHome() {
   setupFilters();
   setupNav();
   setupHeroScroll();
+  setupAboutPhoto();
   setupLangSwitch(() => {
     fillCommon();
     renderHome();
   });
+}
+
+/* About: รูปโปรไฟล์เป็นไฟล์ static ใน index.html
+   ถ้าโหลดไฟล์ไม่ได้ (ยังไม่ได้ใส่รูป) ให้แสดงกรอบ "Photo coming soon" */
+function setupAboutPhoto() {
+  const frame = $("#about-photo-frame");
+  const img = $("#about-photo");
+  if (!frame || !img) return;
+  const markEmpty = () => frame.classList.add("is-empty");
+  img.addEventListener("error", markEmpty);
+  img.addEventListener("load", () => frame.classList.remove("is-empty"));
+  if (img.complete && img.naturalWidth === 0) markEmpty();
 }
 
 /* PORTFOLIO + "content creator" แยกออกจากกันตอนเลื่อนลง

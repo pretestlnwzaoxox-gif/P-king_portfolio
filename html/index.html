@@ -79,23 +79,39 @@
                     <h2 class="section-title" data-i18n="about.title">About Me</h2>
                 </div>
                 <div class="about-grid">
-                    <figure class="about-photo"><img id="about-photo" data-i18n-alt="about.photoAlt" alt="Profile photo"></figure>
-                    <div class="about-body">
-                        <p class="about-background" id="about-background"></p>
-                        <div class="about-cols">
-                            <div>
-                                <h3 data-i18n="about.interests">Interests</h3>
-                                <ul class="tags" id="about-interests"></ul>
-                            </div>
-                            <div>
-                                <h3 data-i18n="about.strengths">Strengths</h3>
-                                <ul class="list" id="about-strengths"></ul>
-                            </div>
-                            <div>
-                                <h3 data-i18n="about.experience">Experience</h3>
-                                <ul class="list" id="about-experience"></ul>
-                            </div>
+                    <!-- รูปโปรไฟล์ (static): วางไฟล์ไว้ที่ images/about/profile.jpg
+                         ถ้ายังไม่มีไฟล์ จะแสดงกรอบ "Photo coming soon" แทน -->
+                    <figure class="about-photo" id="about-photo-frame">
+                        <img id="about-photo" src="../images/about/profile.jpg" data-i18n-alt="about.photoAlt" alt="Profile photo">
+                        <div class="about-photo-empty" aria-hidden="true">
+                            <svg class="about-photo-empty-icon" viewBox="0 0 24 24"><path d="M3.5 8.5h3.2l1.8-2.8h7l1.8 2.8h3.2v11h-17z"/><circle cx="12" cy="14" r="3.6"/></svg>
+                            <span class="about-photo-empty-title" data-i18n="about.photoSoon">Photo coming soon</span>
                         </div>
+                    </figure>
+
+                    <!-- ข้อความอธิบายด้านขวา -->
+                    <div class="about-body">
+                        <p class="about-kicker" data-i18n="about.kicker">Who I am</p>
+                        <p class="about-background" id="about-background"></p>
+                    </div>
+                </div>
+
+                <!-- การ์ด 3 ใบ: ความสนใจ / จุดแข็ง / ประสบการณ์ -->
+                <div class="about-cols">
+                    <div class="about-card">
+                        <span class="about-card-num" aria-hidden="true">01</span>
+                        <h3 data-i18n="about.interests">Interests</h3>
+                        <ul class="tags" id="about-interests"></ul>
+                    </div>
+                    <div class="about-card about-card-dark">
+                        <span class="about-card-num" aria-hidden="true">02</span>
+                        <h3 data-i18n="about.strengths">Strengths</h3>
+                        <ul class="list" id="about-strengths"></ul>
+                    </div>
+                    <div class="about-card">
+                        <span class="about-card-num" aria-hidden="true">03</span>
+                        <h3 data-i18n="about.experience">Experience</h3>
+                        <ul class="list" id="about-experience"></ul>
                     </div>
                 </div>
             </div>

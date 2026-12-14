@@ -201,19 +201,23 @@
 /* =========================================================
    2. <section id="about"> — เกี่ยวกับฉัน
    ========================================================= */
+/* <div class="about-grid"> รูปซ้าย / ข้อความขวา */
 .about-grid {
   display: grid;
-  grid-template-columns: 0.8fr 1.2fr;
-  gap: 56px;
-  align-items: start;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 72px;
+  align-items: center;
 }
 
-/* <figure class="about-photo"> กรอบแดง + สี่เหลี่ยมดำ */
+/* ---------------------------------------------------------
+   <figure class="about-photo"> กรอบรูป (กรอบแดงเยื้อง + สี่เหลี่ยมดำ)
+   --------------------------------------------------------- */
 .about-photo { position: relative; isolation: isolate; }
 .about-photo::before {
   content: "";
   position: absolute;
-  inset: 18px -18px -18px 18px;
+  top: 18px; left: 18px; right: -18px;
+  aspect-ratio: 4 / 5;
   border: 3px solid var(--red);
   z-index: -1;
 }
@@ -226,6 +230,7 @@
   z-index: -1;
 }
 .about-photo img {
+  display: block;
   width: 100%;
   aspect-ratio: 4 / 5;
   object-fit: cover;
@@ -234,35 +239,122 @@
 }
 .about-photo:hover img { filter: none; }
 
-/* <p class="about-background"> */
-.about-background {
-  font-size: 1.15rem;
-  font-weight: 500;
-  line-height: 1.7;
-  border-left: 4px solid var(--red);
-  padding-left: 22px;
+/* กรอบ "Photo coming soon" — แสดงเมื่อยังไม่มีไฟล์ images/about/profile.jpg */
+.about-photo-empty {
+  display: none;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  border: 2px dashed #bdbdbd;
+  background:
+    repeating-linear-gradient(-45deg, transparent 0 14px, rgba(17, 17, 17, 0.035) 14px 15px),
+    #fff;
+}
+.about-photo-empty-icon {
+  width: 64px; height: 64px;
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.about-photo-empty-title {
+  font-family: var(--font-heading);
+  font-size: 1.7rem;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.about-photo.is-empty img { display: none; }
+.about-photo.is-empty .about-photo-empty { display: flex; }
+
+/* ---------------------------------------------------------
+   <div class="about-body"> ข้อความอธิบายด้านขวา
+   --------------------------------------------------------- */
+.about-kicker {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--red);
+}
+.about-kicker::before {
+  content: "";
+  width: 40px;
+  height: 3px;
+  background: var(--red);
 }
 
-/* <div class="about-cols"> Interests / Strengths / Experience */
-.about-cols {
-  margin-top: 36px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 28px;
+.about-background {
+  font-size: clamp(1.15rem, 1.6vw, 1.4rem);
+  font-weight: 500;
+  line-height: 1.7;
 }
-.about-cols h3 {
-  font-size: 0.8rem;
+
+/* ---------------------------------------------------------
+   <div class="about-cols"> การ์ด 3 ใบ เต็มความกว้าง
+   --------------------------------------------------------- */
+.about-cols {
+  margin-top: 88px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+}
+
+.about-card {
+  position: relative;
+  padding: 32px 28px 30px;
+  background: #fff;
+  border: 2px solid var(--black);
+  transition: box-shadow 0.3s var(--ease), transform 0.3s var(--ease);
+}
+.about-card:hover { box-shadow: 8px 8px 0 var(--red); transform: translate(-4px, -4px); }
+
+/* การ์ดกลางสีดำ */
+.about-card-dark { background: var(--black); color: var(--white); }
+
+/* เลขใหญ่แบบเส้นขอบมุมขวาบน */
+.about-card-num {
+  position: absolute;
+  top: 18px; right: 22px;
+  font-family: var(--font-heading);
+  font-size: 3.2rem;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--red);
+}
+
+.about-card h3 {
+  position: relative;
+  margin-bottom: 22px;
+  padding-bottom: 14px;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: 1.8rem;
+  line-height: 1.1;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--red);
-  margin-bottom: 12px;
+}
+.about-card h3::after {
+  content: "";
+  position: absolute;
+  left: 0; bottom: 0;
+  width: 48px;
+  height: 4px;
+  background: var(--red);
 }
 
 /* <ul class="tags"> */
 .tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .tags li {
   border: 1.5px solid var(--black);
-  padding: 4px 10px;
+  padding: 5px 12px;
   font-size: 0.85rem;
   font-weight: 500;
   transition: background 0.2s, color 0.2s, border-color 0.2s;
@@ -272,17 +364,19 @@
 /* <ul class="list"> */
 .list li {
   position: relative;
-  padding-left: 18px;
-  margin-bottom: 10px;
+  padding-left: 22px;
+  margin-bottom: 12px;
   font-size: 0.95rem;
 }
+.list li:last-child { margin-bottom: 0; }
 .list li::before {
   content: "";
   position: absolute;
   left: 0; top: 0.75em;
-  width: 8px; height: 2px;
+  width: 10px; height: 2px;
   background: var(--red);
 }
+.about-card-dark .list li { color: #ddd; }
 
 
 /* =========================================================
@@ -661,7 +755,7 @@
    ภาษาไทย — ตัวไทยไม่เว้นระยะตัวอักษร และต้องการบรรทัดสูงกว่า
    ========================================================= */
 html:lang(th) .hero-hello,
-html:lang(th) .about-cols h3,
+html:lang(th) .about-kicker,
 html:lang(th) .filter,
 html:lang(th) .album-meta,
 html:lang(th) .album-cover::after,
@@ -675,6 +769,7 @@ html:lang(th) .album-cover::after { content: "ดูอัลบั้ม →"; 
    แอนิเมชันตอนเลื่อนเจอ (keyframes "reveal" อยู่ใน base.css)
    ========================================================= */
 @supports (animation-timeline: view()) {
+  .about-card,
   .album-card,
   .video-card,
   .activity,
@@ -692,7 +787,7 @@ html:lang(th) .album-cover::after { content: "ดูอัลบั้ม →"; 
    ========================================================= */
 @media (max-width: 960px) {
   .hero::before { width: 100%; height: 42%; top: auto; }
-  .hero-grid, .about-grid { grid-template-columns: 1fr; gap: 40px; }
+  .hero-grid, .about-grid { grid-template-columns: 1fr; gap: 48px; }
   .hero-collage { height: 480px; }
 
   /* hero: ตัวอักษรโปสเตอร์ลงมาอยู่เหนือรูป (ไม่ทับ) */
@@ -702,7 +797,6 @@ html:lang(th) .album-cover::after { content: "ดูอัลบั้ม →"; 
   .hero-star { top: 8px; font-size: 5rem; }
   .hero-labels { position: static; width: 100%; }
   .about-photo { max-width: 420px; }
-  .about-cols { grid-template-columns: 1fr 1fr; }
   .activity, .activity:nth-child(even) { grid-template-columns: 1fr; }
   .activity:nth-child(even) .activity-img { order: 0; }
 }
@@ -715,7 +809,7 @@ html:lang(th) .album-cover::after { content: "ดูอัลบั้ม →"; 
   .hero-labels { flex-direction: column; align-items: center; gap: 8px; font-size: 1.4rem; }
   .hero-intro-inner { flex-direction: column; align-items: flex-start; gap: 20px; }
   .hero-collage { height: 380px; }
-  .about-cols { grid-template-columns: 1fr; }
+  .about-cols { margin-top: 64px; }
   .tl-item { grid-template-columns: 1fr; gap: 4px; }
   .activity-body { padding: 24px; }
 }

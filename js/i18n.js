@@ -28,6 +28,8 @@ const I18N = {
     "about.strengths": "Strengths",
     "about.experience": "Experience",
     "about.photoAlt": "Profile photo",
+    "about.kicker": "Who I am",
+    "about.photoSoon": "Photo coming soon",
 
     "education.title": "Education",
 
@@ -81,6 +83,8 @@ const I18N = {
     "about.strengths": "จุดแข็ง",
     "about.experience": "ประสบการณ์",
     "about.photoAlt": "รูปโปรไฟล์",
+    "about.kicker": "ตัวตนของฉัน",
+    "about.photoSoon": "รูปภาพเร็วๆ นี้",
 
     "education.title": "การศึกษา",
 
