@@ -87,12 +87,29 @@ function renderHome() {
     .join("");
   drawAlbums();
 
-  // Videos
+  // Videos — ลิงก์คลิป IG / TikTok → กดแล้วเล่นในหน้าเว็บ (video modal)
+  //          ลิงก์อื่น (เช่นหน้าโปรไฟล์, YouTube) → การ์ดลิงก์ออกไปเหมือนเดิม
   $("#video-grid").innerHTML = SITE.videos
-    .map((v) => ({ ...v, url: safeUrl(v.url) }))
+    .map((v, i) => ({ ...v, i, url: safeUrl(v.url) }))
     .filter((v) => v.url)
     .map((v) => {
       const title = tr(v.title), desc = tr(v.description);
+      const embed = videoEmbed(v.url);
+      if (embed) {
+        const platform = v.platform || embed.platform;
+        return `<article class="video-card is-embed">
+        <button type="button" class="video-cover video-start" data-v="${v.i}" aria-label="${esc(t("videos.play", { title }))}">
+          ${hasImg(v.cover)
+            ? `<img src="${esc(v.cover)}" alt="" loading="lazy">`
+            : `<span class="video-cover-empty">${esc(platform)}</span>`}
+          <span class="video-platform">${esc(platform)}</span>
+          <span class="video-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+        </button>
+        <h3>${esc(title)}</h3>
+        <p>${esc(desc)}</p>
+        <a class="video-source" href="${esc(v.url)}" target="_blank" rel="noopener">${esc(t("videos.watch", { p: platform }))}</a>
+      </article>`;
+      }
       return hasImg(v.cover)
         ? `<a class="video-card" href="${esc(v.url)}" target="_blank" rel="noopener">
         <div class="video-cover">
@@ -126,6 +143,66 @@ function renderHome() {
       </a>`
     )
     .join("");
+}
+
+/* =========================================================
+   Video — แปลงลิงก์คลิปเป็นลิงก์สำหรับฝัง (รองรับ Instagram, TikTok)
+   Instagram: https://www.instagram.com/reel/<code>/  หรือ /p/<code>/
+   TikTok:    https://www.tiktok.com/@<user>/video/<ตัวเลข>
+   ลิงก์สั้น (vt.tiktok.com / vm.tiktok.com) ใช้ไม่ได้ ต้องเปิดในเบราว์เซอร์แล้วคัดลอกลิงก์เต็ม
+   ========================================================= */
+function videoEmbed(url) {
+  let u;
+  try { u = new URL(url); } catch { return null; }
+  const host = u.hostname.replace(/^www\./, "");
+
+  if (host === "instagram.com") {
+    const m = /^\/(?:[\w.]+\/)?(reels?|p|tv)\/([\w-]+)/.exec(u.pathname);
+    if (!m) return null;
+    const kind = m[1] === "p" || m[1] === "tv" ? "p" : "reel";
+    return { platform: "Instagram", kind: "instagram", src: `https://www.instagram.com/${kind}/${m[2]}/embed/` };
+  }
+  if (host === "tiktok.com" || host.endsWith(".tiktok.com")) {
+    const m = /\/video\/(\d+)/.exec(u.pathname);
+    if (!m) return null;
+    return { platform: "TikTok", kind: "tiktok", src: `https://www.tiktok.com/player/v1/${m[1]}?autoplay=1&music_info=0&rel=0` };
+  }
+  return null;
+}
+
+// กดการ์ดคลิป → เปิด modal แล้วฝังคลิป / ปิด modal → ลบ iframe (คลิปหยุดเล่นทันที)
+function setupVideoModal() {
+  const modal = $("#video-modal");
+  const grid = $("#video-grid");
+  if (!modal || !grid) return;
+  const frame = $(".video-modal-frame", modal);
+  let lastFocus = null;
+
+  const close = () => {
+    modal.hidden = true;
+    frame.innerHTML = "";
+    document.body.style.overflow = "";
+    if (lastFocus) lastFocus.focus();
+  };
+
+  grid.addEventListener("click", (e) => {
+    const btn = e.target.closest(".video-start");
+    if (!btn) return;
+    const v = SITE.videos[+btn.dataset.v];
+    const embed = v && videoEmbed(safeUrl(v.url));
+    if (!embed) return;
+    lastFocus = btn;
+    frame.className = `video-modal-frame is-${embed.kind}`;
+    frame.innerHTML = `<iframe src="${esc(embed.src)}" title="${esc(tr(v.title))}"
+      allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+    $(".video-modal-close", modal).focus();
+  });
+
+  $(".video-modal-close", modal).addEventListener("click", close);
+  modal.addEventListener("click", (e) => e.target === modal && close());
+  document.addEventListener("keydown", (e) => !modal.hidden && e.key === "Escape" && close());
 }
 
 /* =========================================================
@@ -347,6 +424,7 @@ function initHome() {
   setupHeroScroll();
   setupAboutPhoto();
   setupActivityGallery();
+  setupVideoModal();
   setupLangSwitch(() => {
     fillCommon();
     renderHome();
