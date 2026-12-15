@@ -449,7 +449,7 @@
 /* <div class="album-grid"> */
 .album-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 24px;
 }
 
@@ -457,52 +457,112 @@
 .album-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;               /* กันการ์ดกว้างเกินจอ (แถวสไลด์ยาวกว่าการ์ด) */
   background: #fff;
   border: 2px solid var(--black);
   transition: box-shadow 0.3s var(--ease), transform 0.3s var(--ease);
 }
 .album-card:hover { box-shadow: 8px 8px 0 var(--red); transform: translate(-4px, -4px); }
 
-.album-cover { overflow: hidden; aspect-ratio: 4 / 5; background: #ddd; position: relative; }
-.album-cover img {
+/* <div class="album-slider"> สไลด์รูปบนการ์ด (สร้างโดย main.js) */
+.album-slider {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #e9e9e9;
+  border-bottom: 2px solid var(--black);
+  overflow: hidden;
+}
+.album-slides {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.album-slides::-webkit-scrollbar { display: none; }
+.album-slide {
+  flex: 0 0 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  overflow: hidden;
+}
+.album-slide img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   transition: transform 0.8s var(--ease);
+  user-select: none;
 }
-.album-card:hover .album-cover img { transform: scale(1.06); }
+.album-card:hover .album-slide img { transform: scale(1.04); }
 
-/* เงาดำไล่จากล่าง */
-.album-cover::before {
-  content: "";
+/* ปุ่ม ‹ › (โผล่ตอนชี้ที่การ์ด) */
+.slider-btn {
   position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(to top, rgba(17, 17, 17, 0.55), transparent 55%);
-  opacity: 0;
-  transition: opacity 0.4s;
-  pointer-events: none;
-}
-.album-card:hover .album-cover::before { opacity: 1; }
-
-/* แถบแดง "View album →" */
-.album-cover::after {
-  content: "View album →";
-  position: absolute;
+  top: 50%;
   z-index: 2;
-  left: 0; right: 0; bottom: 0;
-  padding: 14px 18px;
-  background: var(--red);
+  width: 38px; height: 38px;
+  display: grid;
+  place-items: center;
+  margin-top: -19px;
+  background: var(--black);
   color: #fff;
-  font-weight: 700;
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  transform: translateY(100%);
-  transition: transform 0.3s;
+  font-size: 1.5rem;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.25s, background 0.2s;
 }
-.album-card:hover .album-cover::after,
-.album-card:focus-visible .album-cover::after { transform: translateY(0); }
+.slider-prev { left: 10px; }
+.slider-next { right: 10px; }
+.slider-btn:hover { background: var(--red); }
+.album-slider:hover .slider-btn,
+.album-slider:focus-within .slider-btn { opacity: 1; }
+@media (hover: none) { .slider-btn { display: none; } }  /* มือถือใช้ปัดแทน */
+
+/* จุดบอกตำแหน่งรูป (บนแถบดำ จะได้เห็นชัดทุกสีรูป) */
+.slider-dots {
+  position: absolute;
+  left: 50%; bottom: 12px;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  background: rgba(17, 17, 17, 0.6);
+  transform: translateX(-50%);
+}
+.slider-dot {
+  width: 8px; height: 8px;
+  background: rgba(255, 255, 255, 0.55);
+  transition: width 0.3s var(--ease), background 0.3s;
+}
+.slider-dot.active { width: 22px; background: #fff; }
+
+/* ยังไม่มีรูปในอัลบั้ม */
+.album-slide-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background:
+    repeating-linear-gradient(-45deg, transparent 0 14px, rgba(17, 17, 17, 0.04) 14px 15px),
+    #fff;
+}
+.album-slide-empty svg {
+  width: 44px; height: 44px;
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.album-slide-empty span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--gray);
+}
 
 /* <div class="album-info"> */
 .album-info { padding-top: 14px; }
@@ -543,9 +603,8 @@
   flex: 1;
   padding: 24px 24px 26px;
 }
-.album-card.no-photo .album-info { padding-top: 28px; }
 .album-info h3 { align-self: flex-start; margin-top: 6px; }
-.album-desc-short { margin: 12px 0 0; color: var(--gray); font-size: 0.92rem; }
+.album-desc-short { margin: 12px 0 22px; color: var(--gray); font-size: 0.92rem; }
 
 /* <span class="card-link"> ปุ่ม View album — แดง ตัวอักษรขาว */
 .album-card .card-link {
@@ -560,7 +619,6 @@
   letter-spacing: 0.1em;
   transition: background 0.25s;
 }
-.album-card.no-photo .album-desc-short { margin-bottom: 22px; }
 .album-card:hover .card-link { background: var(--black); }
 
 
@@ -793,11 +851,10 @@ html:lang(th) .about-kicker,
 html:lang(th) .filter,
 html:lang(th) .album-meta,
 html:lang(th) .album-card .card-link,
-html:lang(th) .album-cover::after,
+html:lang(th) .album-slide-empty span,
 html:lang(th) .activity-role { letter-spacing: 0; }
 html:lang(th) .about-background { line-height: 1.9; }
 html:lang(th) .album-info h3 { line-height: 1.35; }
-html:lang(th) .album-cover::after { content: "ดูอัลบั้ม →"; }
 
 
 /* =========================================================
