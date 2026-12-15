@@ -1,3 +1,75 @@
-const URL_SUPABASE = "https://your-supabase-url.supabase.co";
-const API_KEY = "your-supabase-api-key";
+/* =========================================================
+   Supabase Storage — ดึงรูปจาก Supabase มาใช้ในเว็บ
+   (เรียก REST API ตรงด้วย fetch ไม่ต้องโหลด library เพิ่ม)
 
+   ข้อมูลกิจกรรม: อ่านจากตาราง activities และ activities_images
+   (cover_path / images_path = ชื่อไฟล์ใน bucket เช่น "INTRO.JPG" — ตัวพิมพ์เล็ก/ใหญ่ต้องตรง)
+
+   รูปอื่นใน data.js ใส่เป็น path ใน bucket ได้เลย:
+     cover: "albums/portraits/cover.jpg"
+     photos: ["albums/portraits/01.jpg", ...]
+     profile.photo: "about/profile.jpg"
+   path ที่ขึ้นต้นด้วย http(s):// ../ ./ หรือ / จะถูกใช้ตามเดิม (รูปในเครื่องยังใช้ได้)
+   หมายเหตุ: anon ดูรายชื่อไฟล์ใน bucket ไม่ได้ จึงต้องระบุชื่อไฟล์เอง
+   ========================================================= */
+
+const URL_SUPABASE = "https://dsvvmduwxnfrpvowxslw.supabase.co";
+const ANNON_API_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzdnZtZHV3eG5mcnB2b3d4c2x3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNDQ0NDUsImV4cCI6MjExMjgyMDQ0NX0.wazzypyDrthgCTEAkc0gjs1pSkc7Rv7KGL6yx_sve58";
+const SUPABASE_BUCKET = "can you stay with me";
+
+
+const BUCKET_PATH = encodeURIComponent(SUPABASE_BUCKET);   // ชื่อมีเว้นวรรค ต้อง encode
+// path ใน bucket → public URL
+function sbUrl(path) {
+  const p = String(path || "").trim();
+  if (!p) return "";
+  if (/^(https?:\/\/|\.{0,2}\/)/i.test(p)) return p;   // URL เต็ม / ไฟล์ในเครื่อง
+  const encoded = p.replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/");
+  return `${URL_SUPABASE}/storage/v1/object/public/${BUCKET_PATH}/${encoded}`;
+}
+
+// อ่านตารางผ่าน REST API (RLS: anon อ่านได้อย่างเดียว)
+async function sbSelect(table, query = "select=*") {
+  const res = await fetch(`${URL_SUPABASE}/rest/v1/${table}?${query}`, {
+    headers: { apikey: ANNON_API_KEY, Authorization: `Bearer ${ANNON_API_KEY}` },
+  });
+  if (!res.ok) throw new Error(`Supabase ${table} failed: ${res.status}`);
+  return res.json();
+}
+
+// ตาราง activities + activities_images → รูปแบบเดียวกับ SITE.activities ใน data.js
+// รูปในสไลด์ = cover_path ตามด้วยรูปใน activities_images (เรียงตาม sort_order)
+async function sbLoadActivities() {
+  const [rows, images] = await Promise.all([
+    sbSelect("activities", "select=*&order=activity_date.desc"),
+    sbSelect("activities_images", "select=*&order=sort_order.asc"),
+  ]);
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title || "",
+    description: r.description || "",
+    date: r.activity_date || "",
+    photos: [...new Set([r.cover_path, ...images.filter((i) => i.activities_id === r.id).map((i) => i.images_path)])]
+      .filter((x) => x && String(x).trim()),
+  }));
+}
+
+// โหลดกิจกรรมจาก Supabase แล้วแปลง path ทุกช่องใน SITE ให้เป็น URL
+// โหลดไม่ได้ / ตารางยังว่าง → ใช้ activities ใน data.js ตามเดิม
+async function loadSupabaseImages(site = SITE) {
+  try {
+    const acts = await sbLoadActivities();
+    if (acts.length) site.activities = acts;
+  } catch (err) {
+    console.warn(err);
+  }
+
+  site.heroPhotos.forEach((p) => (p.src = sbUrl(p.src)));
+  if (site.profile.photo) site.profile.photo = sbUrl(site.profile.photo);
+  site.albums.forEach((a) => {
+    a.cover = sbUrl(a.cover);
+    a.photos = (a.photos || []).map(sbUrl);
+  });
+  site.activities.forEach((a) => (a.photos = (a.photos || []).map(sbUrl)));
+  site.videos.forEach((v) => (v.cover = sbUrl(v.cover)));
+}

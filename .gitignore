@@ -1,4 +1,15 @@
+# macOS
 .DS_Store
+
+# Secrets / local config
 .env
+.env.*
 *.local
+
+# Dependencies
 node_modules/
+
+# Editor
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
