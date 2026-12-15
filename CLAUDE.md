@@ -44,3 +44,8 @@ Page flow (`js/main.js`, bottom of file):
 3. When it's done: the Supabase rows replace `SITE.activities`. An empty table shows "ยังไม่มีกิจกรรม" (`activities.empty`). If the fetch fails, the sample activities in `js/data.js` are kept.
 - Clicking a card with photos opens the shared lightbox (`openLightbox()`, also used by album.html) at the slide being shown. The "ดูรูปทั้งหมด" button starts at photo 1. Lightbox CSS lives in `css/base.css`.
 - Dates `YYYY-MM-DD` are shown via `fmtDate()` (Gregorian year in both languages).
+
+## Video Content (IG + TikTok embeds)
+- Links live in `SITE.videos` in `js/data.js` for now. The owner plans to move them to a Supabase table later: load them into `SITE.videos` with the same shape (`title`, `description`, `platform`, `cover`, `url`), like `loadSupabaseActivities()` does.
+- `videoEmbed(url)` in `js/main.js` turns an IG reel/post link or a full TikTok `/video/<id>` link into an embed URL. Any other link (profile, YouTube, short `vt.tiktok.com`) stays a plain outbound link card.
+- Clicking an embed card opens `#video-modal` (in `html/index.html`) with an iframe. Closing it removes the iframe, which stops playback. The CSP has `frame-src https://www.instagram.com https://www.tiktok.com`. Add any new platform there too.

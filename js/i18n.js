@@ -45,6 +45,7 @@ const I18N = {
 
     "videos.title": "Video Content",
     "videos.watch": "Watch on {p} →",
+    "videos.play": "Play video: {title}",
 
     "activities.title": "Activities & Experience",
     "activities.empty": "No activities yet.",
@@ -107,6 +108,7 @@ const I18N = {
 
     "videos.title": "วิดีโอคอนเทนต์",
     "videos.watch": "ดูบน {p} →",
+    "videos.play": "เล่นคลิป: {title}",
 
     "activities.title": "กิจกรรมและประสบการณ์",
     "activities.empty": "ยังไม่มีกิจกรรม",

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://dsvvmduwxnfrpvowxslw.supabase.co; font-src 'self' data:; connect-src 'self' https://dsvvmduwxnfrpvowxslw.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://dsvvmduwxnfrpvowxslw.supabase.co; font-src 'self' data:; connect-src 'self' https://dsvvmduwxnfrpvowxslw.supabase.co; frame-src https://www.instagram.com https://www.tiktok.com; object-src 'none'; base-uri 'self'; form-action 'none'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Portfolio — Photographer / Content Creator</title>
     <link rel="stylesheet" href="../css/fonts.css">
@@ -183,6 +183,12 @@
             <a href="#hero" data-i18n="footer.top">Back to top ↑</a>
         </div>
     </footer>
+
+    <!-- Video modal: เล่นคลิป IG / TikTok (main.js ใส่ iframe ตอนกดการ์ด) -->
+    <div class="video-modal" id="video-modal" hidden>
+        <button class="video-modal-close" data-i18n-aria="lb.close" aria-label="Close">×</button>
+        <div class="video-modal-frame"></div>
+    </div>
 
     <!-- Lightbox: gallery รูปกิจกรรม (main.js เปิดเมื่อคลิกการ์ด) -->
     <div class="lightbox" id="lightbox" hidden>
