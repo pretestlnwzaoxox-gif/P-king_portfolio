@@ -156,29 +156,30 @@ const SITE = {
       description: { en: "Vlog of a full event shoot, start to finish.", th: "วล็อกถ่ายงานอีเวนต์ตั้งแต่ต้นจนจบ" },
       platform: "TikTok",
       cover: "",
-      url: "https://vt.tiktok.com/ZSGy5Pvjx/",
+      url: "https://www.tiktok.com/@sotustoryz/video/7687520046117031188",
     },
     {
       title: { en: "3 portrait lighting tricks", th: "3 เทคนิคจัดแสงถ่ายพอร์ตเทรต" },
       description: { en: "Quick tips using only window light.", th: "ทริคสั้นๆ ใช้แค่แสงจากหน้าต่าง" },
       platform: "Instagram",
       cover: "",
-      url: "https://instagram.com/yourhandle",
+      url: "https://www.instagram.com/reel/Dg4u7e_RYXb/?jplx=OWpuZTVjOWhvdWFz",
     },
     {
       title: { en: "Night street walk", th: "เดินถ่ายสตรีทยามค่ำ" },
       description: { en: "Cinematic street footage in the city.", th: "ฟุตเทจสตรีทในเมืองสไตล์ซีเนมาติก" },
       platform: "TikTok",
       cover: "",
-      url: "https://tiktok.com/@yourhandle",
+      url: "https://www.tiktok.com/@sotustoryz/video/7629369124656794901?_r=1&_t=ZS-9CF8MTrtnK0",
     },
     {
-      title: { en: "Editing my photos", th: "แต่งภาพของฉัน" },
-      description: { en: "My color grading workflow in Lightroom.", th: "ขั้นตอนเกรดสีใน Lightroom" },
-      platform: "YouTube",
-      cover: "",
-      url: "https://youtube.com/@yourchannel",
-    },
+      title:{en: "Quick color grading tips", th: "ทริคเกรดสีสั้นๆ"},
+      description:{en: "How to make your photos pop with color.", th: "ทำให้ภาพของคุณโดดเด่นด้วยสี"},
+      platform:"Instagram",
+      cover:"",
+      url:"https://www.instagram.com/reel/Dfh6UiyRy2r/?gwpx=MW02aWp5azhvZm9qdQ%3D%3D",
+    }
+    
   ],
 
   // Newest first
