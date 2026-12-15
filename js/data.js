@@ -28,7 +28,7 @@ const SITE = {
   heroPhotos: [],
 
   profile: {
-    photo: "",             // รูปโปรไฟล์ เช่น "../images/profile.jpg"
+    // รูปโปรไฟล์อยู่ใน html/index.html (ไฟล์ images/about/profile.jpg)
     background: {
       en: "I started taking photos with my phone in high school and quickly fell in love with telling stories through images. Since then I've shot for campus events, local brands and friends' projects, while building my own audience on social media.",
       th: "เริ่มถ่ายรูปด้วยมือถือตั้งแต่สมัยมัธยม แล้วก็หลงรักการเล่าเรื่องผ่านภาพตั้งแต่นั้น หลังจากนั้นได้ถ่ายงานกิจกรรมในมหาวิทยาลัย แบรนด์ท้องถิ่น และโปรเจกต์ของเพื่อนๆ ควบคู่กับการสร้างผู้ติดตามของตัวเองบนโซเชียลมีเดีย",

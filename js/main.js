@@ -42,14 +42,8 @@ function renderHome() {
     .map((p, i) => `<figure class="collage-item c${i + 1}"><img src="${esc(p.src)}" alt="${esc(tr(p.alt))}" loading="eager"></figure>`)
     .join("");
 
-  // Profile
+  // Profile (รูปจัดการใน setupAboutPhoto)
   const pr = SITE.profile;
-  if (hasImg(pr.photo)) {
-    $("#about-photo").src = pr.photo;
-  } else if ($(".about-photo")) {
-    $(".about-photo").remove();
-    $(".about-grid").classList.add("no-photo");
-  }
   $("#about-background").textContent = tr(pr.background);
   $("#about-interests").innerHTML = pr.interests.map((x) => `<li>${esc(tr(x))}</li>`).join("");
   $("#about-strengths").innerHTML = pr.strengths.map((x) => `<li>${esc(tr(x))}</li>`).join("");
@@ -132,21 +126,121 @@ function renderHome() {
 }
 
 function drawAlbums() {
-  $("#album-grid").innerHTML = SITE.albums
+  const grid = $("#album-grid");
+  grid.innerHTML = SITE.albums
     .filter((a) => currentCat === "All" || catKey(a) === currentCat)
     .map((a) => {
       const title = tr(a.title);
+      const href = `album.html?id=${encodeURIComponent(a.id)}`;
       const count = a.photos.length ? ` · ${t("albums.count", { n: a.photos.length })}` : "";
-      return `<a class="album-card${hasImg(a.cover) ? "" : " no-photo"}" href="album.html?id=${encodeURIComponent(a.id)}">
-          ${hasImg(a.cover) ? `<div class="album-cover"><img src="${esc(a.cover)}" alt="${esc(title)}" loading="lazy"></div>` : ""}
-          <div class="album-info">
+      // รูปในสไลด์: ปก + รูปในอัลบั้ม (ไม่ซ้ำ, สูงสุด 6 รูป)
+      const slides = [...new Set([a.cover, ...a.photos].filter(hasImg))].slice(0, 6);
+      const slider = slides.length
+        ? `<div class="album-slider" data-count="${slides.length}">
+            <div class="album-slides">
+              ${slides
+                .map(
+                  (src, i) => `<a class="album-slide" href="${href}" tabindex="-1" aria-label="${esc(t("albums.slide", { n: i + 1, total: slides.length }))}">
+                <img src="${esc(src)}" alt="${esc(title)}" loading="lazy" draggable="false"></a>`
+                )
+                .join("")}
+            </div>
+            ${
+              slides.length > 1
+                ? `<button type="button" class="slider-btn slider-prev" aria-label="${esc(t("albums.prevPhoto"))}">‹</button>
+            <button type="button" class="slider-btn slider-next" aria-label="${esc(t("albums.nextPhoto"))}">›</button>
+            <div class="slider-dots">${slides
+              .map((_, i) => `<button type="button" class="slider-dot${i ? "" : " active"}" aria-label="${esc(t("albums.slide", { n: i + 1, total: slides.length }))}"></button>`)
+              .join("")}</div>`
+                : ""
+            }
+          </div>`
+        : `<div class="album-slider is-empty" aria-hidden="true">
+            <div class="album-slide-empty">
+              <svg viewBox="0 0 24 24"><path d="M3.5 8.5h3.2l1.8-2.8h7l1.8 2.8h3.2v11h-17z"/><circle cx="12" cy="14" r="3.6"/></svg>
+              <span>${esc(t("albums.soon"))}</span>
+            </div>
+          </div>`;
+      return `<article class="album-card">
+          ${slider}
+          <a class="album-info" href="${href}">
             <span class="album-meta">${esc(tr(a.category))}${esc(count)}</span>
             <h3>${esc(title)}</h3>
-            ${hasImg(a.cover) ? "" : `<p class="album-desc-short">${esc(tr(a.description))}</p><span class="card-link">${esc(t("albums.view"))}</span>`}
-          </div>
-        </a>`;
+            <p class="album-desc-short">${esc(tr(a.description))}</p>
+            <span class="card-link">${esc(t("albums.view"))}</span>
+          </a>
+        </article>`;
     })
     .join("");
+  setupAlbumSliders(grid);
+}
+
+/* =========================================================
+   สไลด์รูปในการ์ดอัลบั้ม
+   - ปัด/เลื่อนด้วยนิ้วหรือ trackpad ได้ (CSS scroll-snap)
+   - ปุ่ม ‹ › และจุดด้านล่าง
+   - เลื่อนเองทุก 3.5 วินาที; หยุดเมื่อเอาเมาส์ชี้ / กำลังปัด /
+     การ์ดไม่อยู่บนจอ / ผู้ใช้ตั้งค่าลดการเคลื่อนไหว
+   ========================================================= */
+const SLIDE_INTERVAL = 3500;
+let sliderCleanups = [];
+
+function setupAlbumSliders(root) {
+  sliderCleanups.forEach((fn) => fn());   // ล้างตัวจับเวลาเก่า (ตอนกรอง/เปลี่ยนภาษา)
+  sliderCleanups = [];
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  root.querySelectorAll(".album-slider:not(.is-empty)").forEach((slider, cardIndex) => {
+    const track = $(".album-slides", slider);
+    const total = track.children.length;
+    if (total < 2) return;
+    const dots = [...slider.querySelectorAll(".slider-dot")];
+    let index = 0, hover = false, touching = false, visible = true;
+
+    const setActive = (n) => {
+      index = n;
+      dots.forEach((d, k) => d.classList.toggle("active", k === n));
+    };
+    const go = (n) => {
+      setActive((n + total) % total);
+      track.scrollTo({ left: index * track.clientWidth, behavior: reduceMotion ? "auto" : "smooth" });
+    };
+
+    // ปัดเองด้วยนิ้ว/trackpad → อัปเดตจุดเมื่อหยุดที่รูปใหม่
+    let settle = null;
+    track.addEventListener("scroll", () => {
+      clearTimeout(settle);
+      settle = setTimeout(() => setActive(Math.round(track.scrollLeft / track.clientWidth)), 120);
+    }, { passive: true });
+    $(".slider-prev", slider).addEventListener("click", () => { go(index - 1); restart(); });
+    $(".slider-next", slider).addEventListener("click", () => { go(index + 1); restart(); });
+    dots.forEach((d, k) => d.addEventListener("click", () => { go(k); restart(); }));
+
+    slider.addEventListener("mouseenter", () => (hover = true));
+    slider.addEventListener("mouseleave", () => (hover = false));
+    track.addEventListener("touchstart", () => (touching = true), { passive: true });
+    track.addEventListener("touchend", () => { touching = false; restart(); }, { passive: true });
+
+    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting), { threshold: 0.3 });
+    io.observe(slider);
+
+    let timer = null, delay = null;
+    const tick = () => { if (!hover && !touching && visible && !document.hidden) go(index + 1); };
+    function restart() {
+      if (reduceMotion) return;
+      clearInterval(timer);
+      timer = setInterval(tick, SLIDE_INTERVAL);
+    }
+    // การ์ดแต่ละใบเริ่มไม่พร้อมกัน จะได้ไม่เลื่อนพร้อมกันทั้งแถว
+    if (!reduceMotion) delay = setTimeout(restart, cardIndex * 700);
+
+    sliderCleanups.push(() => {
+      clearTimeout(delay);
+      clearTimeout(settle);
+      clearInterval(timer);
+      io.disconnect();
+    });
+  });
 }
 
 function setupFilters() {
@@ -165,10 +259,23 @@ function initHome() {
   setupFilters();
   setupNav();
   setupHeroScroll();
+  setupAboutPhoto();
   setupLangSwitch(() => {
     fillCommon();
     renderHome();
   });
+}
+
+/* About: รูปโปรไฟล์เป็นไฟล์ static ใน index.html
+   ถ้าโหลดไฟล์ไม่ได้ (ยังไม่ได้ใส่รูป) ให้แสดงกรอบ "Photo coming soon" */
+function setupAboutPhoto() {
+  const frame = $("#about-photo-frame");
+  const img = $("#about-photo");
+  if (!frame || !img) return;
+  const markEmpty = () => frame.classList.add("is-empty");
+  img.addEventListener("error", markEmpty);
+  img.addEventListener("load", () => frame.classList.remove("is-empty"));
+  if (img.complete && img.naturalWidth === 0) markEmpty();
 }
 
 /* PORTFOLIO + "content creator" แยกออกจากกันตอนเลื่อนลง

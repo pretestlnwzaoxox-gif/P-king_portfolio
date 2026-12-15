@@ -28,6 +28,8 @@ const I18N = {
     "about.strengths": "Strengths",
     "about.experience": "Experience",
     "about.photoAlt": "Profile photo",
+    "about.kicker": "Who I am",
+    "about.photoSoon": "Photo coming soon",
 
     "education.title": "Education",
 
@@ -35,6 +37,10 @@ const I18N = {
     "albums.all": "All",
     "albums.view": "View album →",
     "albums.count": "{n} photos",
+    "albums.soon": "Photos coming soon",
+    "albums.prevPhoto": "Previous photo",
+    "albums.nextPhoto": "Next photo",
+    "albums.slide": "Photo {n} of {total}",
 
     "videos.title": "Video Content",
     "videos.watch": "Watch on {p} →",
@@ -81,6 +87,8 @@ const I18N = {
     "about.strengths": "จุดแข็ง",
     "about.experience": "ประสบการณ์",
     "about.photoAlt": "รูปโปรไฟล์",
+    "about.kicker": "ตัวตนของฉัน",
+    "about.photoSoon": "รูปภาพเร็วๆ นี้",
 
     "education.title": "การศึกษา",
 
@@ -88,6 +96,10 @@ const I18N = {
     "albums.all": "ทั้งหมด",
     "albums.view": "ดูอัลบั้ม →",
     "albums.count": "{n} ภาพ",
+    "albums.soon": "รูปภาพเร็วๆ นี้",
+    "albums.prevPhoto": "ภาพก่อนหน้า",
+    "albums.nextPhoto": "ภาพถัดไป",
+    "albums.slide": "ภาพที่ {n} จาก {total}",
 
     "videos.title": "วิดีโอคอนเทนต์",
     "videos.watch": "ดูบน {p} →",
