@@ -77,9 +77,9 @@ const SITE = {
 
   // Set any url to "" to hide that channel
   socials: [
-    { name: "Instagram", handle: "@yourhandle", url: "https://instagram.com/yourhandle" },
-    { name: "TikTok", handle: "@yourhandle", url: "https://tiktok.com/@yourhandle" },
-    { name: "Facebook", handle: "Your Page", url: "https://facebook.com/yourpage" },
+    { name: "Instagram", handle: "@sotustoryz", url: "https://www.instagram.com/sotustoryz?lqvp=MTdqemZtNjlzeGh0YQ==" },
+    { name: "TikTok", handle: "@sotustoryz", url: "https://www.tiktok.com/@sotustoryz?_r=1&_t=ZS-9CF9OiU0GSi" },
+    { name: "Facebook", handle: "ปฏิภาณ คำเครื่อง", url: "https://www.facebook.com/share/1J4RDHPuyH/" },
     { name: "YouTube", handle: "Your Channel", url: "https://youtube.com/@yourchannel" },
     { name: "Email", handle: "you@example.com", url: "mailto:you@example.com" },
   ],
