@@ -38,6 +38,7 @@ const I18N = {
     "albums.view": "View album →",
     "albums.count": "{n} photos",
     "albums.soon": "Photos coming soon",
+    "activities.sample": "Sample photo {n}",
     "albums.prevPhoto": "Previous photo",
     "albums.nextPhoto": "Next photo",
     "albums.slide": "Photo {n} of {total}",
@@ -46,6 +47,8 @@ const I18N = {
     "videos.watch": "Watch on {p} →",
 
     "activities.title": "Activities & Experience",
+    "activities.empty": "No activities yet.",
+    "activities.viewAll": "View all {n} photos →",
 
     "contact.title": "Let's Work Together",
     "contact.lead": "Want a shoot, a collab, or content for your brand? Follow my work or send me a message.",
@@ -97,6 +100,7 @@ const I18N = {
     "albums.view": "ดูอัลบั้ม →",
     "albums.count": "{n} ภาพ",
     "albums.soon": "รูปภาพเร็วๆ นี้",
+    "activities.sample": "รูปตัวอย่าง {n}",
     "albums.prevPhoto": "ภาพก่อนหน้า",
     "albums.nextPhoto": "ภาพถัดไป",
     "albums.slide": "ภาพที่ {n} จาก {total}",
@@ -105,6 +109,8 @@ const I18N = {
     "videos.watch": "ดูบน {p} →",
 
     "activities.title": "กิจกรรมและประสบการณ์",
+    "activities.empty": "ยังไม่มีกิจกรรม",
+    "activities.viewAll": "ดูรูปทั้งหมด {n} ภาพ →",
 
     "contact.title": "มาร่วมงานกัน",
     "contact.lead": "อยากได้ช่างภาพ ชวนทำคอลแลบ หรือต้องการคอนเทนต์ให้แบรนด์? ติดตามผลงานหรือส่งข้อความมาได้เลย",

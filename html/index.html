@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://dsvvmduwxnfrpvowxslw.supabase.co; font-src 'self' data:; connect-src 'self' https://dsvvmduwxnfrpvowxslw.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Portfolio — Photographer / Content Creator</title>
     <link rel="stylesheet" href="../css/fonts.css">
     <link rel="stylesheet" href="../css/base.css">
@@ -182,8 +184,18 @@
         </div>
     </footer>
 
+    <!-- Lightbox: gallery รูปกิจกรรม (main.js เปิดเมื่อคลิกการ์ด) -->
+    <div class="lightbox" id="lightbox" hidden>
+        <button class="lb-close" data-i18n-aria="lb.close" aria-label="Close">×</button>
+        <button class="lb-prev" data-i18n-aria="lb.prev" aria-label="Previous photo">‹</button>
+        <img class="lb-img" alt="">
+        <button class="lb-next" data-i18n-aria="lb.next" aria-label="Next photo">›</button>
+        <span class="lb-counter"></span>
+    </div>
+
     <script src="../js/i18n.js"></script>
     <script src="../js/data.js"></script>
+    <script src="../js/supabase.js"></script>
     <script src="../js/main.js"></script>
 </body>
 </html>

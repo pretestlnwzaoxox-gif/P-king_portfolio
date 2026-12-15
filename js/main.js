@@ -7,11 +7,25 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s = "") =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+// ลิงก์ภายนอกยอมรับเฉพาะ https: และ mailto: — กันลิงก์แบบ javascript: (XSS)
+const safeUrl = (u) => (/^(https:\/\/|mailto:)/i.test(String(u || "").trim()) ? String(u).trim() : "");
+
 // ช่องรูปที่ยังว่าง ("" หรือ []) จะไม่ถูกสร้างเป็น <img> — เว็บแสดงเฉพาะตัวอักษร
 const hasImg = (src) => typeof src === "string" && src.trim() !== "";
 
 // ใช้ชื่อหมวดภาษาอังกฤษเป็นตัวจัดกลุ่ม (ไม่เปลี่ยนตามภาษา)
 const catKey = (a) => (a.category && a.category.en) || tr(a.category);
+
+// วันที่จาก Supabase "2026-12-01" → "1 Dec 2026" / "1 ธ.ค. 2026" (ปี ค.ศ. ทั้งสองภาษา)
+// ค่าอื่น เช่น "2024" แสดงตามเดิม
+function fmtDate(v) {
+  const s = tr(v);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return s;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  const locale = LANG === "th" ? "th-TH-u-ca-gregory" : "en-GB";
+  return d.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
 
 const ICONS = {
   Instagram: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
@@ -75,6 +89,8 @@ function renderHome() {
 
   // Videos
   $("#video-grid").innerHTML = SITE.videos
+    .map((v) => ({ ...v, url: safeUrl(v.url) }))
+    .filter((v) => v.url)
     .map((v) => {
       const title = tr(v.title), desc = tr(v.description);
       return hasImg(v.cover)
@@ -96,24 +112,11 @@ function renderHome() {
     })
     .join("");
 
-  // Activities
-  $("#activity-list").innerHTML = SITE.activities
-    .map((a) => {
-      const title = tr(a.title);
-      return `<article class="activity${hasImg(a.image) ? "" : " no-photo"}">
-        ${hasImg(a.image) ? `<div class="activity-img"><img src="${esc(a.image)}" alt="${esc(title)}" loading="lazy"></div>` : ""}
-        <div class="activity-body">
-          <span class="activity-date">${esc(tr(a.date))}</span>
-          <h3>${esc(title)}</h3>
-          <p class="activity-role">${esc(tr(a.role))}</p>
-          <p>${esc(tr(a.description))}</p>
-        </div>
-      </article>`;
-    })
-    .join("");
+  renderActivities();
 
   // Socials
   $("#social-grid").innerHTML = SITE.socials
+    .map((s) => ({ ...s, url: safeUrl(s.url) }))
     .filter((s) => s.url)
     .map(
       (s) => `<a class="social-card" href="${esc(s.url)}" ${s.url.startsWith("mailto:") ? "" : 'target="_blank" rel="noopener"'}>
@@ -123,6 +126,74 @@ function renderHome() {
       </a>`
     )
     .join("");
+}
+
+/* =========================================================
+   Activities — ข้อมูลจาก Supabase (supabase.js)
+   actState: "loading" = แสดง skeleton ระหว่างรอ, "ready" = แสดงข้อมูลจริง
+   ========================================================= */
+let actState = "loading";
+
+function renderActivities() {
+  const list = $("#activity-list");
+  list.setAttribute("aria-busy", actState === "loading");
+
+  if (actState === "loading") {
+    const skel = `<article class="activity is-skeleton" aria-hidden="true">
+        <div class="activity-media"><span class="skel skel-media"></span></div>
+        <div class="activity-body">
+          <span class="skel skel-date"></span>
+          <span class="skel skel-title"></span>
+          <span class="skel skel-line"></span>
+          <span class="skel skel-line short"></span>
+        </div>
+      </article>`;
+    list.innerHTML = skel + skel;
+    return;
+  }
+
+  if (!SITE.activities.length) {
+    list.innerHTML = `<p class="activity-empty">${esc(t("activities.empty"))}</p>`;
+    return;
+  }
+
+  // สไลด์รูปในแต่ละกิจกรรม (ยังไม่มีรูป → กรอบรูปตัวอย่าง 3 ช่อง)
+  // มีรูป → คลิกการ์ดเพื่อเปิด gallery
+  list.innerHTML = SITE.activities
+    .map((a, idx) => {
+      const title = tr(a.title);
+      const photos = (a.photos || []).filter(hasImg);
+      const slides = photos.length ? photos.map((src) => ({ src })) : [1, 2, 3].map((n) => ({ sample: n }));
+      const role = tr(a.role);
+      return `<article class="activity${photos.length ? " has-gallery" : ""}" data-a="${idx}">
+        <div class="activity-media">${sliderHTML(slides, { alt: title })}</div>
+        <div class="activity-body">
+          <span class="activity-date">${esc(fmtDate(a.date))}</span>
+          <h3>${esc(title)}</h3>
+          ${role ? `<p class="activity-role">${esc(role)}</p>` : ""}
+          <p class="activity-desc">${esc(tr(a.description))}</p>
+          ${photos.length ? `<button type="button" class="activity-open card-link">${esc(t("activities.viewAll", { n: photos.length }))}</button>` : ""}
+        </div>
+      </article>`;
+    })
+    .join("");
+  setupSliders(list);
+}
+
+// คลิกการ์ดกิจกรรม → เปิด gallery ที่รูปซึ่งกำลังแสดงอยู่ (ปุ่ม "ดูรูปทั้งหมด" เริ่มรูปแรก)
+function setupActivityGallery() {
+  $("#activity-list").addEventListener("click", (e) => {
+    if (e.target.closest(".slider-btn, .slider-dot")) return;
+    const card = e.target.closest(".activity.has-gallery");
+    if (!card) return;
+    const a = SITE.activities[+card.dataset.a];
+    const photos = (a.photos || []).filter(hasImg);
+    const track = $(".photo-slides", card);
+    const start = !e.target.closest(".activity-open") && track && track.clientWidth
+      ? Math.round(track.scrollLeft / track.clientWidth)
+      : 0;
+    openLightbox(photos, start, (n) => t("album.photoAlt", { title: tr(a.title), n }));
+  });
 }
 
 function drawAlbums() {
@@ -136,27 +207,9 @@ function drawAlbums() {
       // รูปในสไลด์: ปก + รูปในอัลบั้ม (ไม่ซ้ำ, สูงสุด 6 รูป)
       const slides = [...new Set([a.cover, ...a.photos].filter(hasImg))].slice(0, 6);
       const slider = slides.length
-        ? `<div class="album-slider" data-count="${slides.length}">
-            <div class="album-slides">
-              ${slides
-                .map(
-                  (src, i) => `<a class="album-slide" href="${href}" tabindex="-1" aria-label="${esc(t("albums.slide", { n: i + 1, total: slides.length }))}">
-                <img src="${esc(src)}" alt="${esc(title)}" loading="lazy" draggable="false"></a>`
-                )
-                .join("")}
-            </div>
-            ${
-              slides.length > 1
-                ? `<button type="button" class="slider-btn slider-prev" aria-label="${esc(t("albums.prevPhoto"))}">‹</button>
-            <button type="button" class="slider-btn slider-next" aria-label="${esc(t("albums.nextPhoto"))}">›</button>
-            <div class="slider-dots">${slides
-              .map((_, i) => `<button type="button" class="slider-dot${i ? "" : " active"}" aria-label="${esc(t("albums.slide", { n: i + 1, total: slides.length }))}"></button>`)
-              .join("")}</div>`
-                : ""
-            }
-          </div>`
-        : `<div class="album-slider is-empty" aria-hidden="true">
-            <div class="album-slide-empty">
+        ? sliderHTML(slides.map((src) => ({ src })), { href, alt: title })
+        : `<div class="photo-slider is-empty" aria-hidden="true">
+            <div class="photo-slide-empty">
               <svg viewBox="0 0 24 24"><path d="M3.5 8.5h3.2l1.8-2.8h7l1.8 2.8h3.2v11h-17z"/><circle cx="12" cy="14" r="3.6"/></svg>
               <span>${esc(t("albums.soon"))}</span>
             </div>
@@ -172,7 +225,7 @@ function drawAlbums() {
         </article>`;
     })
     .join("");
-  setupAlbumSliders(grid);
+  setupSliders(grid);
 }
 
 /* =========================================================
@@ -183,15 +236,48 @@ function drawAlbums() {
      การ์ดไม่อยู่บนจอ / ผู้ใช้ตั้งค่าลดการเคลื่อนไหว
    ========================================================= */
 const SLIDE_INTERVAL = 3500;
-let sliderCleanups = [];
+const sliderCleanups = new Map();   // แยกตามกล่อง (อัลบั้ม / กิจกรรม)
 
-function setupAlbumSliders(root) {
-  sliderCleanups.forEach((fn) => fn());   // ล้างตัวจับเวลาเก่า (ตอนกรอง/เปลี่ยนภาษา)
-  sliderCleanups = [];
+// สร้าง HTML ของสไลด์
+// slides: [{ src }] รูปจริง หรือ [{ sample: n }] กรอบรูปตัวอย่าง
+// opts.href: ถ้ามี คลิกรูปแล้วไปหน้านั้น
+function sliderHTML(slides, { href = "", alt = "" } = {}) {
+  const total = slides.length;
+  const label = (i) => esc(t("albums.slide", { n: i + 1, total }));
+  const inner = (s, i) =>
+    s.src
+      ? `<img src="${esc(s.src)}" alt="${esc(alt)}" loading="lazy" draggable="false">`
+      : `<span class="photo-sample">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h3.2l1.8-2.8h7l1.8 2.8h3.2v11h-17z"/><circle cx="12" cy="14" r="3.6"/></svg>
+          <span>${esc(t("activities.sample", { n: i + 1 }))}</span>
+        </span>`;
+  const items = slides
+    .map((s, i) =>
+      href
+        ? `<a class="photo-slide" href="${href}" tabindex="-1" aria-label="${label(i)}">${inner(s, i)}</a>`
+        : `<div class="photo-slide${s.src ? "" : " is-sample"}" role="group" aria-label="${label(i)}">${inner(s, i)}</div>`
+    )
+    .join("");
+  const controls =
+    total > 1
+      ? `<button type="button" class="slider-btn slider-prev" aria-label="${esc(t("albums.prevPhoto"))}">‹</button>
+        <button type="button" class="slider-btn slider-next" aria-label="${esc(t("albums.nextPhoto"))}">›</button>
+        <div class="slider-dots">${slides
+          .map((_, i) => `<button type="button" class="slider-dot${i ? "" : " active"}" aria-label="${label(i)}"></button>`)
+          .join("")}</div>`
+      : "";
+  return `<div class="photo-slider"><div class="photo-slides">${items}</div>${controls}</div>`;
+}
+
+function setupSliders(root) {
+  // ล้างตัวจับเวลาเก่าของกล่องนี้ (ตอนกรอง/เปลี่ยนภาษา แล้ววาดใหม่)
+  (sliderCleanups.get(root) || []).forEach((fn) => fn());
+  const cleanups = [];
+  sliderCleanups.set(root, cleanups);
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  root.querySelectorAll(".album-slider:not(.is-empty)").forEach((slider, cardIndex) => {
-    const track = $(".album-slides", slider);
+  root.querySelectorAll(".photo-slider:not(.is-empty)").forEach((slider, cardIndex) => {
+    const track = $(".photo-slides", slider);
     const total = track.children.length;
     if (total < 2) return;
     const dots = [...slider.querySelectorAll(".slider-dot")];
@@ -234,7 +320,7 @@ function setupAlbumSliders(root) {
     // การ์ดแต่ละใบเริ่มไม่พร้อมกัน จะได้ไม่เลื่อนพร้อมกันทั้งแถว
     if (!reduceMotion) delay = setTimeout(restart, cardIndex * 700);
 
-    sliderCleanups.push(() => {
+    cleanups.push(() => {
       clearTimeout(delay);
       clearTimeout(settle);
       clearInterval(timer);
@@ -260,6 +346,7 @@ function initHome() {
   setupNav();
   setupHeroScroll();
   setupAboutPhoto();
+  setupActivityGallery();
   setupLangSwitch(() => {
     fillCommon();
     renderHome();
@@ -272,6 +359,8 @@ function setupAboutPhoto() {
   const frame = $("#about-photo-frame");
   const img = $("#about-photo");
   if (!frame || !img) return;
+  // ใส่ profile.photo ใน data.js (path ใน Supabase) เพื่อใช้แทนไฟล์ static
+  if (SITE.profile.photo) img.src = SITE.profile.photo;
   const markEmpty = () => frame.classList.add("is-empty");
   img.addEventListener("error", markEmpty);
   img.addEventListener("load", () => frame.classList.remove("is-empty"));
@@ -390,31 +479,42 @@ function initAlbum() {
     return;
   }
 
-  // Lightbox
+  $("#album-photos").addEventListener("click", (e) => {
+    const item = e.target.closest(".masonry-item");
+    if (item) openLightbox(photos, +item.dataset.i, (n) => t("album.photoAlt", { title: tr(album.title), n }));
+  });
+}
+
+/* =========================================================
+   Lightbox — ดูรูปเต็มจอ (ใช้ทั้งหน้าอัลบั้มและกิจกรรม)
+   openLightbox(รายการรูป, เริ่มที่รูป, ฟังก์ชันสร้าง alt จากเลขรูป)
+   ========================================================= */
+let lightbox = null;
+
+function openLightbox(photos, start = 0, altFn = () => "") {
+  if (!lightbox) lightbox = setupLightbox();
+  if (lightbox && photos.length) lightbox.open(photos, start, altFn);
+}
+
+function setupLightbox() {
   const lb = $("#lightbox");
+  if (!lb) return null;
   const img = $(".lb-img", lb);
   const counter = $(".lb-counter", lb);
-  let cur = 0;
+  let photos = [], altFn = () => "", cur = 0, lastFocus = null;
+
   const show = (i) => {
     cur = (i + photos.length) % photos.length;
     img.src = photos[cur];
-    img.alt = t("album.photoAlt", { title: tr(album.title), n: cur + 1 });
+    img.alt = altFn(cur + 1);
     counter.textContent = `${cur + 1} / ${photos.length}`;
-  };
-  const open = (i) => {
-    show(i);
-    lb.hidden = false;
-    document.body.style.overflow = "hidden";
   };
   const close = () => {
     lb.hidden = true;
     document.body.style.overflow = "";
+    if (lastFocus) lastFocus.focus();
   };
 
-  $("#album-photos").addEventListener("click", (e) => {
-    const item = e.target.closest(".masonry-item");
-    if (item) open(+item.dataset.i);
-  });
   $(".lb-close", lb).addEventListener("click", close);
   $(".lb-prev", lb).addEventListener("click", () => show(cur - 1));
   $(".lb-next", lb).addEventListener("click", () => show(cur + 1));
@@ -435,9 +535,33 @@ function initAlbum() {
     if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1));
     startX = null;
   });
+
+  return {
+    open(list, start, alt) {
+      photos = list;
+      altFn = alt;
+      lastFocus = document.activeElement;
+      // รูปเดียวไม่ต้องมีปุ่มก่อนหน้า/ถัดไป
+      $(".lb-prev", lb).hidden = $(".lb-next", lb).hidden = photos.length < 2;
+      show(start);
+      lb.hidden = false;
+      document.body.style.overflow = "hidden";
+      $(".lb-close", lb).focus();
+    },
+  };
 }
 
 applyStaticI18n();
 fillCommon();
+// แปลง path รูปเป็น URL ก่อนวาดหน้า แล้วค่อยโหลดกิจกรรมจาก Supabase (ระหว่างรอแสดง skeleton)
+if (typeof resolveImagePaths === "function") resolveImagePaths();
 if ($("#album-photos")) initAlbum();
-else initHome();
+else {
+  initHome();
+  const done = () => {
+    actState = "ready";
+    renderActivities();
+  };
+  if (typeof loadSupabaseActivities === "function") loadSupabaseActivities().finally(done);
+  else done();
+}

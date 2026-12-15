@@ -9,6 +9,12 @@
      cover: "../images/albums/portraits/cover.jpg"
      photos: ["../images/albums/portraits/01.jpg", "../images/albums/portraits/02.jpg"]
    ช่องไหนใส่รูปแล้ว เว็บจะแสดงรูปให้อัตโนมัติ
+
+   รูปจาก Supabase Storage (ตั้งค่า bucket ใน js/supabase.js):
+     cover: "albums/portraits/cover.jpg"     ← path ใน bucket ไม่ต้องมี ../
+     photos: ["albums/portraits/01.jpg"]
+     (activities ดึงจากตารางใน Supabase อัตโนมัติ — ข้อมูลด้านล่างใช้เมื่อโหลดไม่ได้)
+     profile.photo: "about/profile.jpg"      ← รูปโปรไฟล์ About Me
    ========================================================= */
 
 const SITE = {
@@ -165,7 +171,7 @@ const SITE = {
       title: { en: "Official Photographer — University Graduation", th: "ช่างภาพทางการ — งานรับปริญญา" },
       role: { en: "Lead photographer", th: "หัวหน้าช่างภาพ" },
       date: "2024",
-      image: "",
+      photos: [],   // รูปกิจกรรม เช่น ["../images/activities/grad-01.jpg", "../images/activities/grad-02.jpg"]
       description: {
         en: "Covered the ceremony and portraits for 300+ graduates with a team of four.",
         th: "ถ่ายพิธีและภาพบัณฑิตกว่า 300 คน ร่วมกับทีมงาน 4 คน",
@@ -175,7 +181,7 @@ const SITE = {
       title: { en: "Music Festival Content Team", th: "ทีมคอนเทนต์เทศกาลดนตรี" },
       role: { en: "Photo & short-form video", th: "ภาพนิ่งและวิดีโอสั้น" },
       date: "2023",
-      image: "",
+      photos: [],   // รูปกิจกรรม เช่น ["../images/activities/grad-01.jpg", "../images/activities/grad-02.jpg"]
       description: {
         en: "Shot and edited same-day reels and photo recaps for the festival's social channels.",
         th: "ถ่ายและตัดต่อรีลส์กับภาพสรุปงานแบบวันต่อวัน ให้ช่องทางโซเชียลของเทศกาล",
@@ -185,7 +191,7 @@ const SITE = {
       title: { en: "Lightroom & Color Grading Workshop", th: "เวิร์กช็อป Lightroom และการเกรดสี" },
       role: { en: "Participant", th: "ผู้เข้าร่วม" },
       date: "2023",
-      image: "",
+      photos: [],   // รูปกิจกรรม เช่น ["../images/activities/grad-01.jpg", "../images/activities/grad-02.jpg"]
       description: {
         en: "Two-day training on professional editing workflows and color theory.",
         th: "อบรม 2 วัน เรื่องขั้นตอนการแต่งภาพระดับมืออาชีพและทฤษฎีสี",
@@ -195,7 +201,7 @@ const SITE = {
       title: { en: "Local Café Brand Campaign", th: "แคมเปญแบรนด์คาเฟ่ท้องถิ่น" },
       role: { en: "Photographer / Creator", th: "ช่างภาพ / ครีเอเตอร์" },
       date: "2022",
-      image: "",
+      photos: [],   // รูปกิจกรรม เช่น ["../images/activities/grad-01.jpg", "../images/activities/grad-02.jpg"]
       description: {
         en: "Created product photos and TikTok content for a new menu launch.",
         th: "ถ่ายภาพสินค้าและทำคอนเทนต์ TikTok สำหรับเปิดตัวเมนูใหม่",
