@@ -36,8 +36,11 @@ Storage:
 - Current data: 1 activity (id 1) with cover `INTRO.JPG` and 10 images. Each image is about 3 MB, so use `loading="lazy"` and suggest the owner resize them.
 
 ## Activities (section 7 of the brief)
-Done: `sbLoadActivities()` in `js/supabase.js` reads `activities` (order by `activity_date` desc) and `activities_images` (order by `sort_order`) via REST `fetch` (no library). Each activity's `photos` = `cover_path` first, then its images. `loadSupabaseImages()` replaces `SITE.activities` with them; if the fetch fails or the table is empty, the sample activities in `js/data.js` are used. `main.js` waits for it before rendering. Dates `YYYY-MM-DD` are shown via `fmtDate()` in `main.js` (Gregorian year in both languages).
+Data: `sbLoadActivities()` in `js/supabase.js` reads `activities` (order by `activity_date` desc) and `activities_images` (order by `sort_order`) via REST `fetch` (no library). Each activity's `photos` = `cover_path` first, then its images.
 
-Still to build:
-- Show skeleton loading while waiting, and "ยังไม่มีกิจกรรม" when there's no data.
-- Clicking a card opens a gallery of that activity's images.
+Page flow (`js/main.js`, bottom of file):
+1. `resolveImagePaths()` turns bucket paths in `data.js` into URLs (sync), then the page renders right away.
+2. While `loadSupabaseActivities()` runs, `actState = "loading"` and `renderActivities()` shows 2 skeleton cards.
+3. When it's done: the Supabase rows replace `SITE.activities`. An empty table shows "ยังไม่มีกิจกรรม" (`activities.empty`). If the fetch fails, the sample activities in `js/data.js` are kept.
+- Clicking a card with photos opens the shared lightbox (`openLightbox()`, also used by album.html) at the slide being shown. The "ดูรูปทั้งหมด" button starts at photo 1. Lightbox CSS lives in `css/base.css`.
+- Dates `YYYY-MM-DD` are shown via `fmtDate()` (Gregorian year in both languages).

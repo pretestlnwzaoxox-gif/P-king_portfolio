@@ -54,16 +54,8 @@ async function sbLoadActivities() {
   }));
 }
 
-// โหลดกิจกรรมจาก Supabase แล้วแปลง path ทุกช่องใน SITE ให้เป็น URL
-// โหลดไม่ได้ / ตารางยังว่าง → ใช้ activities ใน data.js ตามเดิม
-async function loadSupabaseImages(site = SITE) {
-  try {
-    const acts = await sbLoadActivities();
-    if (acts.length) site.activities = acts;
-  } catch (err) {
-    console.warn(err);
-  }
-
+// แปลง path รูปใน data.js ให้เป็น URL (ทำทันที ไม่ต้องรอเน็ต)
+function resolveImagePaths(site = SITE) {
   site.heroPhotos.forEach((p) => (p.src = sbUrl(p.src)));
   if (site.profile.photo) site.profile.photo = sbUrl(site.profile.photo);
   site.albums.forEach((a) => {
@@ -72,4 +64,16 @@ async function loadSupabaseImages(site = SITE) {
   });
   site.activities.forEach((a) => (a.photos = (a.photos || []).map(sbUrl)));
   site.videos.forEach((v) => (v.cover = sbUrl(v.cover)));
+}
+
+// โหลดกิจกรรมจาก Supabase มาแทน SITE.activities
+// ได้ข้อมูล (แม้ว่าง) → ใช้ข้อมูลจาก Supabase / โหลดไม่ได้ → ใช้ตัวอย่างใน data.js ตามเดิม
+async function loadSupabaseActivities(site = SITE) {
+  try {
+    const acts = await sbLoadActivities();
+    acts.forEach((a) => (a.photos = a.photos.map(sbUrl)));
+    site.activities = acts;
+  } catch (err) {
+    console.warn(err);
+  }
 }

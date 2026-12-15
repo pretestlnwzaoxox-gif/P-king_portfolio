@@ -112,25 +112,7 @@ function renderHome() {
     })
     .join("");
 
-  // Activities — สไลด์รูปในแต่ละกิจกรรม (ยังไม่มีรูป → กรอบรูปตัวอย่าง 3 ช่อง)
-  const actList = $("#activity-list");
-  actList.innerHTML = SITE.activities
-    .map((a) => {
-      const title = tr(a.title);
-      const photos = (a.photos || []).filter(hasImg);
-      const slides = photos.length ? photos.map((src) => ({ src })) : [1, 2, 3].map((n) => ({ sample: n }));
-      return `<article class="activity">
-        <div class="activity-media">${sliderHTML(slides, { alt: title })}</div>
-        <div class="activity-body">
-          <span class="activity-date">${esc(fmtDate(a.date))}</span>
-          <h3>${esc(title)}</h3>
-          <p class="activity-role">${esc(tr(a.role))}</p>
-          <p>${esc(tr(a.description))}</p>
-        </div>
-      </article>`;
-    })
-    .join("");
-  setupSliders(actList);
+  renderActivities();
 
   // Socials
   $("#social-grid").innerHTML = SITE.socials
@@ -144,6 +126,74 @@ function renderHome() {
       </a>`
     )
     .join("");
+}
+
+/* =========================================================
+   Activities — ข้อมูลจาก Supabase (supabase.js)
+   actState: "loading" = แสดง skeleton ระหว่างรอ, "ready" = แสดงข้อมูลจริง
+   ========================================================= */
+let actState = "loading";
+
+function renderActivities() {
+  const list = $("#activity-list");
+  list.setAttribute("aria-busy", actState === "loading");
+
+  if (actState === "loading") {
+    const skel = `<article class="activity is-skeleton" aria-hidden="true">
+        <div class="activity-media"><span class="skel skel-media"></span></div>
+        <div class="activity-body">
+          <span class="skel skel-date"></span>
+          <span class="skel skel-title"></span>
+          <span class="skel skel-line"></span>
+          <span class="skel skel-line short"></span>
+        </div>
+      </article>`;
+    list.innerHTML = skel + skel;
+    return;
+  }
+
+  if (!SITE.activities.length) {
+    list.innerHTML = `<p class="activity-empty">${esc(t("activities.empty"))}</p>`;
+    return;
+  }
+
+  // สไลด์รูปในแต่ละกิจกรรม (ยังไม่มีรูป → กรอบรูปตัวอย่าง 3 ช่อง)
+  // มีรูป → คลิกการ์ดเพื่อเปิด gallery
+  list.innerHTML = SITE.activities
+    .map((a, idx) => {
+      const title = tr(a.title);
+      const photos = (a.photos || []).filter(hasImg);
+      const slides = photos.length ? photos.map((src) => ({ src })) : [1, 2, 3].map((n) => ({ sample: n }));
+      const role = tr(a.role);
+      return `<article class="activity${photos.length ? " has-gallery" : ""}" data-a="${idx}">
+        <div class="activity-media">${sliderHTML(slides, { alt: title })}</div>
+        <div class="activity-body">
+          <span class="activity-date">${esc(fmtDate(a.date))}</span>
+          <h3>${esc(title)}</h3>
+          ${role ? `<p class="activity-role">${esc(role)}</p>` : ""}
+          <p class="activity-desc">${esc(tr(a.description))}</p>
+          ${photos.length ? `<button type="button" class="activity-open card-link">${esc(t("activities.viewAll", { n: photos.length }))}</button>` : ""}
+        </div>
+      </article>`;
+    })
+    .join("");
+  setupSliders(list);
+}
+
+// คลิกการ์ดกิจกรรม → เปิด gallery ที่รูปซึ่งกำลังแสดงอยู่ (ปุ่ม "ดูรูปทั้งหมด" เริ่มรูปแรก)
+function setupActivityGallery() {
+  $("#activity-list").addEventListener("click", (e) => {
+    if (e.target.closest(".slider-btn, .slider-dot")) return;
+    const card = e.target.closest(".activity.has-gallery");
+    if (!card) return;
+    const a = SITE.activities[+card.dataset.a];
+    const photos = (a.photos || []).filter(hasImg);
+    const track = $(".photo-slides", card);
+    const start = !e.target.closest(".activity-open") && track && track.clientWidth
+      ? Math.round(track.scrollLeft / track.clientWidth)
+      : 0;
+    openLightbox(photos, start, (n) => t("album.photoAlt", { title: tr(a.title), n }));
+  });
 }
 
 function drawAlbums() {
@@ -296,6 +346,7 @@ function initHome() {
   setupNav();
   setupHeroScroll();
   setupAboutPhoto();
+  setupActivityGallery();
   setupLangSwitch(() => {
     fillCommon();
     renderHome();
@@ -428,31 +479,42 @@ function initAlbum() {
     return;
   }
 
-  // Lightbox
+  $("#album-photos").addEventListener("click", (e) => {
+    const item = e.target.closest(".masonry-item");
+    if (item) openLightbox(photos, +item.dataset.i, (n) => t("album.photoAlt", { title: tr(album.title), n }));
+  });
+}
+
+/* =========================================================
+   Lightbox — ดูรูปเต็มจอ (ใช้ทั้งหน้าอัลบั้มและกิจกรรม)
+   openLightbox(รายการรูป, เริ่มที่รูป, ฟังก์ชันสร้าง alt จากเลขรูป)
+   ========================================================= */
+let lightbox = null;
+
+function openLightbox(photos, start = 0, altFn = () => "") {
+  if (!lightbox) lightbox = setupLightbox();
+  if (lightbox && photos.length) lightbox.open(photos, start, altFn);
+}
+
+function setupLightbox() {
   const lb = $("#lightbox");
+  if (!lb) return null;
   const img = $(".lb-img", lb);
   const counter = $(".lb-counter", lb);
-  let cur = 0;
+  let photos = [], altFn = () => "", cur = 0, lastFocus = null;
+
   const show = (i) => {
     cur = (i + photos.length) % photos.length;
     img.src = photos[cur];
-    img.alt = t("album.photoAlt", { title: tr(album.title), n: cur + 1 });
+    img.alt = altFn(cur + 1);
     counter.textContent = `${cur + 1} / ${photos.length}`;
-  };
-  const open = (i) => {
-    show(i);
-    lb.hidden = false;
-    document.body.style.overflow = "hidden";
   };
   const close = () => {
     lb.hidden = true;
     document.body.style.overflow = "";
+    if (lastFocus) lastFocus.focus();
   };
 
-  $("#album-photos").addEventListener("click", (e) => {
-    const item = e.target.closest(".masonry-item");
-    if (item) open(+item.dataset.i);
-  });
   $(".lb-close", lb).addEventListener("click", close);
   $(".lb-prev", lb).addEventListener("click", () => show(cur - 1));
   $(".lb-next", lb).addEventListener("click", () => show(cur + 1));
@@ -473,11 +535,33 @@ function initAlbum() {
     if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1));
     startX = null;
   });
+
+  return {
+    open(list, start, alt) {
+      photos = list;
+      altFn = alt;
+      lastFocus = document.activeElement;
+      // รูปเดียวไม่ต้องมีปุ่มก่อนหน้า/ถัดไป
+      $(".lb-prev", lb).hidden = $(".lb-next", lb).hidden = photos.length < 2;
+      show(start);
+      lb.hidden = false;
+      document.body.style.overflow = "hidden";
+      $(".lb-close", lb).focus();
+    },
+  };
 }
 
 applyStaticI18n();
 fillCommon();
-// โหลดรูปจาก Supabase ก่อน แล้วค่อยวาดหน้า (โหลดไม่ได้ก็ยังแสดงหน้าได้)
-(typeof loadSupabaseImages === "function" ? loadSupabaseImages() : Promise.resolve())
-  .catch((err) => console.warn("Supabase images:", err))
-  .finally(() => ($("#album-photos") ? initAlbum() : initHome()));
+// แปลง path รูปเป็น URL ก่อนวาดหน้า แล้วค่อยโหลดกิจกรรมจาก Supabase (ระหว่างรอแสดง skeleton)
+if (typeof resolveImagePaths === "function") resolveImagePaths();
+if ($("#album-photos")) initAlbum();
+else {
+  initHome();
+  const done = () => {
+    actState = "ready";
+    renderActivities();
+  };
+  if (typeof loadSupabaseActivities === "function") loadSupabaseActivities().finally(done);
+  else done();
+}

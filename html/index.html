@@ -184,6 +184,15 @@
         </div>
     </footer>
 
+    <!-- Lightbox: gallery รูปกิจกรรม (main.js เปิดเมื่อคลิกการ์ด) -->
+    <div class="lightbox" id="lightbox" hidden>
+        <button class="lb-close" data-i18n-aria="lb.close" aria-label="Close">×</button>
+        <button class="lb-prev" data-i18n-aria="lb.prev" aria-label="Previous photo">‹</button>
+        <img class="lb-img" alt="">
+        <button class="lb-next" data-i18n-aria="lb.next" aria-label="Next photo">›</button>
+        <span class="lb-counter"></span>
+    </div>
+
     <script src="../js/i18n.js"></script>
     <script src="../js/data.js"></script>
     <script src="../js/supabase.js"></script>

@@ -793,7 +793,44 @@
   color: var(--red);
   margin: 8px 0 12px;
 }
-.activity-body p:last-child { color: var(--gray); }
+.activity-body p:last-child,
+.activity-body .activity-desc { color: var(--gray); }
+
+/* มีรูป → คลิกการ์ดเพื่อเปิด gallery */
+.activity.has-gallery { cursor: pointer; }
+.activity-open {
+  align-self: flex-start;
+  margin-top: 18px;
+  color: var(--red);
+  font-weight: 700;
+}
+.activity-open:hover { text-decoration: underline; }
+
+/* ยังไม่มีกิจกรรม */
+.activity-empty {
+  padding: 48px 24px;
+  border: 2px dashed var(--black);
+  text-align: center;
+  font-family: var(--font-heading);
+  font-size: 1.6rem;
+  text-transform: uppercase;
+  color: var(--gray);
+}
+
+/* skeleton ระหว่างรอข้อมูลจาก Supabase */
+.activity.is-skeleton:hover { box-shadow: none; transform: none; }
+.skel {
+  display: block;
+  background: linear-gradient(90deg, #ececec 25%, #f6f6f6 50%, #ececec 75%) 0 0 / 200% 100%;
+  animation: skel 1.4s ease-in-out infinite;
+}
+.skel-media { position: absolute; inset: 0; }
+.skel-date { width: 90px; height: 22px; }
+.skel-title { width: 70%; height: 28px; margin: 14px 0 18px; }
+.skel-line { width: 100%; height: 14px; margin-bottom: 10px; }
+.skel-line.short { width: 55%; }
+@keyframes skel { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
 
 
 /* =========================================================

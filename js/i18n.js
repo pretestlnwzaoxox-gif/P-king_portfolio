@@ -47,6 +47,8 @@ const I18N = {
     "videos.watch": "Watch on {p} →",
 
     "activities.title": "Activities & Experience",
+    "activities.empty": "No activities yet.",
+    "activities.viewAll": "View all {n} photos →",
 
     "contact.title": "Let's Work Together",
     "contact.lead": "Want a shoot, a collab, or content for your brand? Follow my work or send me a message.",
@@ -107,6 +109,8 @@ const I18N = {
     "videos.watch": "ดูบน {p} →",
 
     "activities.title": "กิจกรรมและประสบการณ์",
+    "activities.empty": "ยังไม่มีกิจกรรม",
+    "activities.viewAll": "ดูรูปทั้งหมด {n} ภาพ →",
 
     "contact.title": "มาร่วมงานกัน",
     "contact.lead": "อยากได้ช่างภาพ ชวนทำคอลแลบ หรือต้องการคอนเทนต์ให้แบรนด์? ติดตามผลงานหรือส่งข้อความมาได้เลย",
