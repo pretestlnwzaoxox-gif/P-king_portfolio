@@ -1009,7 +1009,7 @@
     var(--red);
 }
 .photo-slide:nth-child(3n) .photo-sample svg { stroke: #fff; }
-.activity:hover .photo-slide img { transform: scale(1.04); }
+/* (ซูมรูปตอนชี้ ย้ายไปอยู่ใน "ลูกเล่นกรอบรูปกิจกรรม" ด้านล่าง) */
 
 .activity-body { padding: 36px; display: flex; flex-direction: column; justify-content: center; }
 .activity-date {
@@ -1068,6 +1068,142 @@
 .skel-line.short { width: 55%; }
 @keyframes skel { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+
+/* ---------------------------------------------------------
+   ลูกเล่นกรอบรูปกิจกรรม
+   1) มุมช่องมองภาพ (viewfinder) 4 มุม — ชี้แล้วหุบเข้า + เปลี่ยนเป็นสีแดง + จุด REC กะพริบ
+   2) เลื่อนมาเจอ: ม่านแดงกวาดผ่าน แล้วเผยรูปตามหลัง (การ์ดคู่/คี่ กวาดคนละทิศ)
+   3) เปลี่ยนรูป: แสงแฟลชวาบเหมือนกดชัตเตอร์ (main.js ใส่ class "is-flash")
+   4) ชี้ค้าง: รูปซูม + แพนช้าๆ (Ken Burns)
+   ผู้ใช้ที่ตั้งค่าลดการเคลื่อนไหว: base.css ปิด animation/transition ทั้งหมด → เห็นรูปปกติ
+   --------------------------------------------------------- */
+.activity-media { overflow: clip; }   /* ม่านแดงไม่ล้นออกนอกกรอบรูป */
+
+/* 1) มุม viewfinder: วาด 4 มุมด้วย gradient ใน ::before อันเดียว */
+.activity-media::before {
+  --c: #fff;     /* สีมุม */
+  --l: 28px;     /* ความยาวเส้น */
+  --t: 3px;      /* ความหนาเส้น */
+  content: "";
+  position: absolute;
+  inset: 16px;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--c) 0 0) top left / var(--l) var(--t),
+    linear-gradient(var(--c) 0 0) top left / var(--t) var(--l),
+    linear-gradient(var(--c) 0 0) top right / var(--l) var(--t),
+    linear-gradient(var(--c) 0 0) top right / var(--t) var(--l),
+    linear-gradient(var(--c) 0 0) bottom left / var(--l) var(--t),
+    linear-gradient(var(--c) 0 0) bottom left / var(--t) var(--l),
+    linear-gradient(var(--c) 0 0) bottom right / var(--l) var(--t),
+    linear-gradient(var(--c) 0 0) bottom right / var(--t) var(--l);
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.45));   /* ให้เห็นมุมขาวบนรูปสีอ่อน */
+  transition: inset 0.45s var(--ease);
+}
+
+/* จุด REC สีแดง มุมขวาบน (โผล่ตอนชี้) */
+.activity-media::after {
+  content: "";
+  position: absolute;
+  top: 42px; right: 44px;
+  z-index: 3;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.activity.is-skeleton .activity-media::before,
+.activity.is-skeleton .activity-media::after { content: none; }
+
+/* 3) แฟลช: ชั้นสีขาวบนรูป (ใต้ปุ่ม ‹ › และจุด ซึ่งเป็น z-index 2) */
+.activity-media .photo-slider::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+.activity-media .photo-slider.is-flash::after { animation: act-flash 0.55s ease-out; }
+@keyframes act-flash {
+  0%   { opacity: 0; }
+  15%  { opacity: 0.55; }
+  100% { opacity: 0; }
+}
+
+/* 4) Ken Burns: ใช้ scale/translate แยกจาก transform — ชี้ค้างซูมช้า 6 วิ, เอาเมาส์ออกกลับเร็ว */
+.activity-media .photo-slide img {
+  transition: scale 0.8s var(--ease), translate 0.8s var(--ease);
+}
+
+/* เอฟเฟกต์ตอนชี้ เฉพาะเครื่องที่มีเมาส์ (มือถือแตะแล้วจะไม่ค้าง) */
+@media (hover: hover) {
+  .activity:hover .activity-media::before { inset: 28px; --c: var(--red); }
+  .activity:hover .activity-media::after { opacity: 1; animation: act-rec 1s infinite; }
+  .activity:hover .photo-slide img {
+    scale: 1.12;
+    translate: -2% -1.5%;
+    transition-duration: 6s;
+    transition-timing-function: ease-out;
+  }
+}
+@keyframes act-rec {
+  0%, 49%   { opacity: 1; }
+  50%, 100% { opacity: 0.15; }
+}
+
+/* 2) ม่านแดง <span class="act-curtain"> (สร้างโดย main.js) — ทำงานตามการเลื่อนหน้า
+   เบราว์เซอร์ที่ไม่รองรับ animation-timeline จะไม่แสดงม่านเลย (เห็นรูปปกติ) */
+.act-curtain { display: none; }
+@supports (animation-timeline: view()) {
+  .act-curtain {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(-45deg, transparent 0 22px, rgba(0, 0, 0, 0.12) 22px 24px),
+      var(--red);
+    transform: translateX(101%);   /* ค่าเริ่ม (ตอนปิด animation) = ซ่อนอยู่นอกกรอบ */
+    animation: act-curtain linear both;
+    animation-timeline: view();
+    animation-range: entry 20% cover 45%;
+  }
+  .activity-media .photo-slider {
+    animation: act-wipe linear both;
+    animation-timeline: view();
+    animation-range: entry 20% cover 45%;
+  }
+  /* การ์ดคู่: กวาดจากขวาไปซ้าย */
+  .activity:nth-child(even) .act-curtain { animation-name: act-curtain-rev; }
+  .activity:nth-child(even) .activity-media .photo-slider { animation-name: act-wipe-rev; }
+}
+/* ม่านเข้ามาปิดรูป (0–45%) ค้างครู่หนึ่ง แล้วถอยออก (55–100%) — รูปเผยตามขอบม่านพอดี */
+@keyframes act-curtain {
+  0%       { transform: translateX(-101%); }
+  45%, 55% { transform: translateX(0); }
+  100%     { transform: translateX(101%); }
+}
+@keyframes act-curtain-rev {
+  0%       { transform: translateX(101%); }
+  45%, 55% { transform: translateX(0); }
+  100%     { transform: translateX(-101%); }
+}
+@keyframes act-wipe {
+  0%, 55% { clip-path: inset(0 100% 0 0); }
+  100%    { clip-path: inset(0 0 0 0); }
+}
+@keyframes act-wipe-rev {
+  0%, 55% { clip-path: inset(0 0 0 100%); }
+  100%    { clip-path: inset(0 0 0 0); }
+}
 
 
 /* =========================================================
