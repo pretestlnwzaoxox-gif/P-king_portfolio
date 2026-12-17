@@ -53,8 +53,15 @@ function renderHome() {
   $("#hero-intro").textContent = tr(SITE.intro);
   $("#hero-collage").innerHTML = SITE.heroPhotos
     .filter((p) => hasImg(p.src))
-    .map((p, i) => `<figure class="collage-item c${i + 1}"><img src="${esc(p.src)}" alt="${esc(tr(p.alt))}" loading="eager"></figure>`)
+    .map((p, i) => `<figure class="collage-item c${i + 1}"><img src="${esc(p.src)}" alt="${esc(tr(p.alt))}" loading="eager">${
+      hasImg(p.cutout) ? `<img class="collage-cutout" src="${esc(p.cutout)}" alt="" aria-hidden="true" loading="eager">` : ""
+    }</figure>`)
     .join("");
+
+  // About: แถบรูปจางๆ เลื่อนจากขวาไปซ้ายด้านหลัง (ใส่รูปชุดเดียวกัน 2 รอบ ให้วนต่อกันไม่มีรอยต่อ)
+  const bg = (SITE.aboutBgPhotos || []).filter(hasImg);
+  const bgTrack = bg.map((src) => `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`).join("");
+  $("#about-marquee").innerHTML = bg.length ? `<div class="about-marquee-track">${bgTrack}${bgTrack}</div>` : "";
 
   // Profile (รูปจัดการใน setupAboutPhoto)
   const pr = SITE.profile;
@@ -423,6 +430,7 @@ function initHome() {
   setupNav();
   setupHeroScroll();
   setupAboutPhoto();
+  setupAboutHover();
   setupActivityGallery();
   setupVideoModal();
   setupLangSwitch(() => {
@@ -443,6 +451,34 @@ function setupAboutPhoto() {
   img.addEventListener("error", markEmpty);
   img.addEventListener("load", () => frame.classList.remove("is-empty"));
   if (img.complete && img.naturalWidth === 0) markEmpty();
+}
+
+/* About: รูปเอียง 3D ตามเมาส์ (ส่ง --mx/--my = -1 → 1 ให้ CSS)
+   ทำงานเฉพาะอุปกรณ์ที่มีเมาส์ และผู้ใช้ไม่ได้ปิดแอนิเมชัน */
+function setupAboutHover() {
+  const frame = $("#about-photo-frame");
+  if (!frame) return;
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  let raf = 0;
+  frame.addEventListener("pointermove", (e) => {
+    const r = frame.getBoundingClientRect();
+    const mx = ((e.clientX - r.left) / r.width) * 2 - 1;
+    const my = ((e.clientY - r.top) / r.height) * 2 - 1;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      frame.classList.add("is-tracking");
+      frame.style.setProperty("--mx", mx.toFixed(3));
+      frame.style.setProperty("--my", my.toFixed(3));
+    });
+  });
+  frame.addEventListener("pointerleave", () => {
+    cancelAnimationFrame(raf);
+    frame.classList.remove("is-tracking");   // กลับตำแหน่งเดิมแบบนุ่มๆ
+    frame.style.setProperty("--mx", 0);
+    frame.style.setProperty("--my", 0);
+  });
 }
 
 /* PORTFOLIO + "content creator" แยกออกจากกันตอนเลื่อนลง

@@ -32,9 +32,22 @@ const SITE = {
   // รูปตัวคุณ 3 รูปสำหรับหน้าปก เช่น
   // { src: "../images/hero/01.jpg", alt: "Portrait of me" },
   heroPhotos: [
-    {src: "../images/drive-download-20261217T061543Z-1-001/IMG_2850.JPG", alt: "GOJO SATORU"},
+    // cutout = PNG ลบพื้นหลัง ขนาดเท่ารูป src เป๊ะ → วางทับให้คนอยู่หน้าคำว่า PORTFOLIO
+    {src: "../images/drive-download-20261217T061543Z-1-001/IMG_2850.JPG", cutout: "../images/IMG_2850.png", alt: "GOJO SATORU"},
     {src: "../images/drive-download-20261217T061543Z-1-001/IMG_2861.JPG", alt: "GOJO SATORU"},
     {src: "../images/drive-download-20261217T061543Z-1-001/IMG_3127.JPG", alt: "GOJO SATORU"},
+  ],
+
+  // รูปที่เลื่อนจางๆ จากขวาไปซ้ายอยู่ข้างหลังส่วน About Me (ใส่กี่รูปก็ได้ แนะนำ 6–10 รูป)
+  aboutBgPhotos: [
+    "../images/drive-download-20261217T061543Z-1-001/IMG_2868.JPG",
+    "../images/drive-download-20261217T061543Z-1-001/IMG_2888.JPG",
+    "../images/drive-download-20261217T061543Z-1-001/IMG_2898.JPG",
+    "../images/drive-download-20261217T061543Z-1-001/IMG_2904.JPG",
+    "../images/drive-download-20261217T061543Z-1-001/IMG_2969.JPG",
+    "../images/drive-download-20261217T061543Z-1-001/IMG_3031.JPG",
+    "../images/drive-download-20261217T061543Z-1-001/IMG_3082.JPG",
+    "../images/drive-download-20261217T061543Z-1-001/IMG_3142.JPG",
   ],
 
   profile: {
@@ -142,29 +155,29 @@ const SITE = {
       title: { en: "A day behind the camera", th: "หนึ่งวันหลังกล้อง" },
       description: { en: "Vlog of a full event shoot, start to finish.", th: "วล็อกถ่ายงานอีเวนต์ตั้งแต่ต้นจนจบ" },
       platform: "TikTok",
-      cover: "../images/pking.png",
-      url: "https://www.tiktok.com/@sotustoryz/video/7687520046117031188",
+      cover: "../images/1.png",
+      url: "https://www.tiktok.com/@sotustoryz/video/7687520046117031188?_r=1&refer=player_v1&referer_video_id=7687520046117031188&referrer_url=https%3A%2F%2Fwww.tiktok.com%2Fplayer%2Fv1%2F7687520046117031188%3Fautoplay%3D1%26music_info%3D0%26rel%3D0&utm_campaign=&utm_source=unknown",
     },
     {
       title: { en: "3 portrait lighting tricks", th: "3 เทคนิคจัดแสงถ่ายพอร์ตเทรต" },
       description: { en: "Quick tips using only window light.", th: "ทริคสั้นๆ ใช้แค่แสงจากหน้าต่าง" },
-      platform: "Instagram",
-      cover: "",
-      url: "https://www.instagram.com/reel/Dg4u7e_RYXb/?jplx=OWpuZTVjOWhvdWFz",
+      platform: "TIKTOK",
+      cover: "../images/1(1).png",
+      url: "https://www.tiktok.com/@sotustoryz/video/7719457374636936469?_r=1&_t=ZS-9CIj8LI0k5d",
     },
     {
       title: { en: "Night street walk", th: "เดินถ่ายสตรีทยามค่ำ" },
       description: { en: "Cinematic street footage in the city.", th: "ฟุตเทจสตรีทในเมืองสไตล์ซีเนมาติก" },
       platform: "TikTok",
-      cover: "",
-      url: "https://www.tiktok.com/@sotustory z/video/7629369124656794901?_r=1&_t=ZS-9CF8MTrtnK0",
+      cover: "../images/2(1).png",
+      url: "https://www.tiktok.com/@sotustoryz/video/7633076648157433108?_r=1&_t=ZS-9CIjF45NQA8",
     },
     {
       title:{en: "Quick color grading tips", th: "ทริคเกรดสีสั้นๆ"},
       description:{en: "How to make your photos pop with color.", th: "ทำให้ภาพของคุณโดดเด่นด้วยสี"},
       platform:"Instagram",
-      cover:"",
-      url:"https://www.instagram.com/reel/Dfh6UiyRy2r/?gwpx=MW02aWp5azhvZm9qdQ%3D%3D",
+      cover:"../images/2.png",
+      url:"https://www.instagram.com/reel/DdgFDPqxwI5/?gwpx=NXVjYTN5eGMwNDZv",
     }
     
   ],

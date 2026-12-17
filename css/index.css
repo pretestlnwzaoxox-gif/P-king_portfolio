@@ -12,6 +12,7 @@
       <div class="hero"> = ส่วนรูป + ตัวอักษรโปสเตอร์, <div class="hero-intro-bar"> = แถบแนะนำตัว
    ========================================================= */
 .hero {
+  --band-w: 35%;   /* ความกว้างแถบดำด้านขวา (รูป hero อยู่ในแถบนี้) — เพิ่มค่า = แถบยืดมาทางซ้าย */
   min-height: min(calc(100vh - var(--header-h)), 860px);
   display: flex;
   align-items: center;
@@ -26,7 +27,7 @@
   content: "";
   position: absolute;
   right: 0; top: 0; bottom: 0;
-  width: 25%;
+  width: var(--band-w);
   z-index: -1;
   background:
     repeating-linear-gradient(-45deg, transparent 0 22px, rgba(196, 0, 0, 0.08) 22px 24px),
@@ -56,8 +57,8 @@
   display: grid;
   align-items: center;
   justify-items: start;          /* PORTFOLIO ชิดซ้าย */
-  /* ให้ขอบซ้ายตรงกับ .container (max-width 1200px, padding 24px) */
-  padding-inline: max(24px, calc((100% - 1200px) / 2 + 24px));
+  /* ชิดขอบซ้ายของจอ (ระยะ 32px) — เพิ่ม/ลดตัวเลขนี้เพื่อขยับ PORTFOLIO */
+  padding-inline: 300px;
   pointer-events: none;          /* ยังชี้/คลิกรูปด้านล่างได้ */
 }
 
@@ -171,6 +172,34 @@
   height: min(72vh, 620px);
 }
 
+/* จอใหญ่: ย้ายรูปไปอยู่ในแถบดำด้านขวา (กว้างเท่า --band-w)
+   แล้วเฟดรูปให้จางลงกลืนกับพื้นดำ */
+@media (min-width: 961px) {
+  .hero-collage {
+    position: absolute;
+    top: 0; bottom: 0; right: 0;
+    width: var(--band-w);        /* กว้างเท่าแถบดำ (.hero::before) */
+    height: auto;
+    padding: 40px 28px;
+    gap: 10px;
+    /* ห้ามใส่ z-index / opacity ที่ตัวกรอบนี้ ไม่งั้นตัวคน (.collage-cutout) จะขึ้นมาหน้า PORTFOLIO ไม่ได้ */
+  }
+  .hero-collage .collage-item > img:not(.collage-cutout) {
+    opacity: 0.55;               /* ความจางของรูปพื้นหลัง: 1 = ชัด, 0 = หายไป */
+  }
+  /* เฟดขอบซ้ายและบน/ล่างให้กลืนกับแถบดำ (ไล่สีดำทับรูป) */
+  .hero-collage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(to right, var(--black) 0%, transparent 40%),
+      linear-gradient(to bottom, var(--black) 0%, transparent 18%, transparent 82%, var(--black) 100%);
+  }
+  .hero-collage .collage-item.c1 { border-bottom: 0; }
+}
+
 .collage-item { position: relative; overflow: hidden; background: #222; }
 .collage-item img {
   width: 100%;
@@ -200,10 +229,55 @@
 .collage-item.c1:hover::after  { bottom: 32px; right: 26px; }
 .collage-item.c4 { display: none; }
 
+/* ตัวคนที่ลบพื้นหลังแล้ว วางทับรูปเดิมตรงตำแหน่งเดียวกัน
+   z-index 3 > .hero-poster (2) → คนอยู่หน้าคำว่า PORTFOLIO, พื้นหลังอยู่ข้างหลัง */
+.collage-item .collage-cutout {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
 
 /* =========================================================
    2. <section id="about"> — เกี่ยวกับฉัน
    ========================================================= */
+/* แถบรูปจางๆ เลื่อนจากขวาไปซ้ายข้างหลังเนื้อหา <div class="about-marquee"> */
+#about { position: relative; overflow: hidden; isolation: isolate; }
+#about > .container { position: relative; z-index: 1; }
+.about-marquee {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  opacity: 0.09;                 /* ความจาง: ยิ่งน้อยยิ่งจาง (0.05–0.15 กำลังดี) */
+  /* ขอบซ้าย/ขวาค่อยๆ จางหาย */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+          mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+}
+.about-marquee-track {
+  display: flex;
+  gap: 24px;
+  width: max-content;
+  padding-right: 24px;           /* เท่ากับ gap → รอยต่อตอนวนรอบเนียน */
+  animation: about-marquee 60s linear infinite;   /* ตัวเลขยิ่งมาก ยิ่งเลื่อนช้า */
+}
+.about-marquee-track img {
+  height: min(70vh, 560px);
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.1);
+}
+@keyframes about-marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }        /* เลื่อนไปครึ่งหนึ่ง = รูปชุดแรกพอดี แล้ววนใหม่ */
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-marquee-track { animation: none; }
+}
+
 /* <div class="about-grid"> รูปซ้าย / ข้อความขวา */
 .about-grid {
   display: grid;
@@ -380,6 +454,114 @@
   background: var(--red);
 }
 .about-card-dark .list li { color: #ddd; }
+
+/* ---------------------------------------------------------
+   About: แอนิเมชันที่ขยับตลอดเวลา (ไม่ต้อง hover / มือถือก็เห็น)
+   ใช้ property translate / rotate แยกจาก transform → ทำงานร่วมกับเอฟเฟกต์ hover ได้
+   ปรับความเร็วได้ที่ตัวเลขวินาที (ยิ่งมาก ยิ่งช้า)
+   --------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* รูปโปรไฟล์ลอยขึ้นลง + เอียงซ้ายขวาเบาๆ */
+  .about-photo { animation: about-float 6s ease-in-out infinite alternate; }
+  /* กรอบแดง / สี่เหลี่ยมดำ ลอยสวนทางกัน */
+  .about-photo::before { animation: about-drift-a 7s ease-in-out infinite alternate; }
+  .about-photo::after  { animation: about-drift-b 5s ease-in-out infinite alternate; }
+
+  /* หัวข้อทุกส่วน (ABOUT ME, EDUCATION, ...): แถบแดงยืดหด + กล่องเลขโยก + เงาแดงซ้อนเข้าออก */
+  .section-head::after { animation: about-bar 4s ease-in-out infinite alternate; }
+  .section-num { animation: about-wobble 3s ease-in-out infinite alternate; }
+  .section-title { animation: about-shadow 3s ease-in-out infinite alternate; }
+
+  /* ขีดหน้า "Who I am" ยืดหด */
+  .about-kicker::before { animation: about-line 2.5s ease-in-out infinite alternate; }
+
+  /* เลข 01 / 02 / 03 บนการ์ดลอยขึ้นลง ไล่จังหวะกัน */
+  .about-card-num { animation: about-bob 3.2s ease-in-out infinite alternate; }
+  .about-card:nth-child(2) .about-card-num { animation-delay: -1.1s; }
+  .about-card:nth-child(3) .about-card-num { animation-delay: -2.2s; }
+}
+/* หัวข้อแต่ละส่วนโยกไม่พร้อมกัน ดูเป็นธรรมชาติกว่า */
+.section:nth-of-type(2) .section-num { animation-delay: -0.6s; }
+.section:nth-of-type(3) .section-num { animation-delay: -1.2s; }
+.section:nth-of-type(4) .section-num { animation-delay: -1.8s; }
+.section:nth-of-type(5) .section-num { animation-delay: -2.4s; }
+/* Contact กล่องเลขเป็นสีดำอยู่แล้ว → ตอน hover เปลี่ยนเป็นแดงแทน */
+.contact .section-head:hover .section-num { background: var(--red); }
+/* Contact พื้นแดง → เงาซ้อนใช้สีดำแทน (เงาแดงจะมองไม่เห็น) */
+.contact .section-title { animation-name: about-shadow-dark; }
+.contact .section-head:hover .section-title { text-shadow: 4px 4px 0 var(--black); }
+@keyframes about-shadow-dark { from { text-shadow: 0 0 0 var(--black); } to { text-shadow: 4px 4px 0 var(--black); } }
+@keyframes about-float   { from { translate: 0 0;     rotate: -0.6deg; } to { translate: 0 -10px;   rotate: 0.6deg; } }
+@keyframes about-drift-a { from { translate: 0 0; }                       to { translate: 8px 8px; } }
+@keyframes about-drift-b { from { translate: 0 0; }                       to { translate: -8px -6px; } }
+@keyframes about-bar     { from { width: 120px; }                         to { width: 240px; } }
+@keyframes about-wobble  { from { rotate: -6deg; }                        to { rotate: 6deg; } }
+@keyframes about-shadow  { from { text-shadow: 0 0 0 var(--red); }       to { text-shadow: 4px 4px 0 var(--red); } }
+@keyframes about-line    { from { width: 40px; }                          to { width: 72px; } }
+@keyframes about-bob     { from { translate: 0 0; }                       to { translate: 0 -8px; } }
+
+/* ---------------------------------------------------------
+   About: แอนิเมชันตอน hover (เฉพาะอุปกรณ์ที่มีเมาส์)
+   --mx / --my = ตำแหน่งเมาส์บนรูป (-1 → 1) อัปเดตโดย setupAboutHover() ใน main.js
+   --------------------------------------------------------- */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* รูป: เอียง 3D ตามเมาส์ + กรอบแดง/สี่เหลี่ยมดำขยับสวนทาง (parallax) */
+  .about-grid { perspective: 1200px; }
+  .about-photo {
+    --mx: 0; --my: 0;
+    transform: rotateY(calc(var(--mx) * 7deg)) rotateX(calc(var(--my) * -7deg));
+    transition: transform 0.6s var(--ease);
+  }
+  .about-photo.is-tracking { transition: transform 0.12s linear; }
+  .about-photo::before,
+  .about-photo::after { transition: transform 0.6s var(--ease); }
+  .about-photo:hover::before { transform: translate(calc(var(--mx) * -14px + 6px), calc(var(--my) * -14px + 6px)); }
+  .about-photo:hover::after  { transform: translate(calc(var(--mx) * 18px - 8px), calc(var(--my) * 18px - 8px)); }
+  .about-photo { overflow: visible; }
+  .about-photo img { transition: filter 0.4s, transform 0.8s var(--ease), clip-path 0.8s var(--ease); clip-path: inset(0); }
+  .about-photo:hover img { transform: scale(1.03); clip-path: inset(10px); }
+
+  /* ข้อความ: เส้นหน้า "Who I am" ยืดออก */
+  .about-kicker::before { transition: width 0.5s var(--ease); }
+  .about-grid:hover .about-kicker::before { width: 72px; }
+
+  /* การ์ด: เส้นใต้หัวข้อยืดเต็ม + เลขเติมสีแดงแล้วลอยขึ้น */
+  .about-card h3::after { transition: width 0.5s var(--ease); }
+  .about-card:hover h3::after { width: 100%; }
+  .about-card-num { transition: color 0.4s, transform 0.5s var(--ease); }
+  .about-card:hover .about-card-num { color: var(--red); transform: translateY(-6px) rotate(-6deg); }
+
+  /* รายการ: ไล่เลื่อนเข้าไปทางขวาทีละบรรทัด + ขีดแดงยาวขึ้น */
+  .list li { transition: transform 0.4s var(--ease); }
+  .list li::before { transition: width 0.4s var(--ease); }
+  .about-card:hover .list li { transform: translateX(6px); }
+  .about-card:hover .list li::before { width: 14px; }
+  .about-card:hover .list li:nth-child(2) { transition-delay: 0.05s; }
+  .about-card:hover .list li:nth-child(3) { transition-delay: 0.1s; }
+  .about-card:hover .list li:nth-child(4) { transition-delay: 0.15s; }
+  .about-card:hover .list li:nth-child(n+5) { transition-delay: 0.2s; }
+
+  /* แท็ก: ลอยขึ้นเล็กน้อยตอนชี้ */
+  .tags li { transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.3s var(--ease); }
+  .tags li:hover { transform: translateY(-3px); }
+
+  /* หัวข้อทุกส่วน: แถบแดงยืดเต็มเส้น + กล่องเลขพลิก + ตัวอักษรเลื่อนพร้อมเงาแดงซ้อน */
+  .section-head::after { transition: width 0.7s var(--ease); }
+  .section-head:hover::after { animation: none; width: 100%; }   /* hover: หยุดยืดหด แล้วยืดเต็มเส้น */
+  .section-num { transition: transform 0.5s var(--ease), background 0.3s; }
+  .section-head:hover .section-num {
+    transform: translateY(-0.35em) rotate(-8deg) scale(1.12);
+    background: var(--black);
+  }
+  .section-title {
+    transition: transform 0.5s var(--ease), text-shadow 0.5s var(--ease), letter-spacing 0.5s var(--ease);
+  }
+  .section-head:hover .section-title {
+    transform: translateX(8px);
+    letter-spacing: 0.02em;
+    text-shadow: 4px 4px 0 var(--red);
+  }
+}
 
 
 /* =========================================================
@@ -1040,6 +1222,34 @@ html:lang(th) .album-info h3 { line-height: 1.35; }
     aspect-ratio: 16 / 10;
     border: 0;
     border-bottom: 2px solid var(--black);
+  }
+
+  /* hero แนวตั้ง: ให้หน้าตาเหมือนแนวนอน
+     PORTFOLIO ชิดซ้าย + รูปอยู่ในแถบดำ จางลงและไล่สีดำเหมือนจอใหญ่ */
+  .hero { padding-bottom: 0; }
+  .hero::before { display: none; }                 /* ใช้พื้นดำของ .hero-collage แทน */
+  .hero-poster { align-items: flex-start; padding-inline: 24px; }
+  .hero-labels { padding-inline: 0; }
+  .hero-collage {
+    position: relative;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);   /* กันรูปดันกริดล้นจอ */
+    margin-inline: -24px;                          /* แถบดำเต็มความกว้างจอ */
+    padding: 32px 24px;
+    gap: 10px;
+    box-sizing: content-box;
+    background:
+      repeating-linear-gradient(-45deg, transparent 0 22px, rgba(196, 0, 0, 0.08) 22px 24px),
+      var(--black);
+  }
+  .hero-collage .collage-item { opacity: 0.55; }   /* ความจางของรูป (เท่ากับจอใหญ่) */
+  .hero-collage .collage-item.c1 { border-bottom: 0; }
+  /* ไล่สีดำทับขอบบน/ล่างของรูป */
+  .hero-collage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(to bottom, var(--black) 0%, transparent 25%, transparent 85%, var(--black) 100%);
   }
 }
 

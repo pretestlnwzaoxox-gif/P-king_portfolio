@@ -56,7 +56,11 @@ async function sbLoadActivities() {
 
 // แปลง path รูปใน data.js ให้เป็น URL (ทำทันที ไม่ต้องรอเน็ต)
 function resolveImagePaths(site = SITE) {
-  site.heroPhotos.forEach((p) => (p.src = sbUrl(p.src)));
+  site.heroPhotos.forEach((p) => {
+    p.src = sbUrl(p.src);
+    if (p.cutout) p.cutout = sbUrl(p.cutout);
+  });
+  site.aboutBgPhotos = (site.aboutBgPhotos || []).map(sbUrl);
   if (site.profile.photo) site.profile.photo = sbUrl(site.profile.photo);
   site.albums.forEach((a) => {
     a.cover = sbUrl(a.cover);
