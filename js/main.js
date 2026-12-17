@@ -250,7 +250,7 @@ function renderActivities() {
       const slides = photos.length ? photos.map((src) => ({ src })) : [1, 2, 3].map((n) => ({ sample: n }));
       const role = tr(a.role);
       return `<article class="activity${photos.length ? " has-gallery" : ""}" data-a="${idx}">
-        <div class="activity-media">${sliderHTML(slides, { alt: title })}</div>
+        <div class="activity-media">${sliderHTML(slides, { alt: title })}<span class="act-curtain" aria-hidden="true"></span></div>
         <div class="activity-body">
           <span class="activity-date">${esc(fmtDate(a.date))}</span>
           <h3>${esc(title)}</h3>
@@ -374,6 +374,10 @@ function setupSliders(root) {
     const go = (n) => {
       setActive((n + total) % total);
       track.scrollTo({ left: index * track.clientWidth, behavior: reduceMotion ? "auto" : "smooth" });
+      // แฟลชตอนเปลี่ยนรูป (CSS ใส่เอฟเฟกต์ให้เฉพาะการ์ดกิจกรรม อัลบั้มไม่เปลี่ยน)
+      slider.classList.remove("is-flash");
+      void slider.offsetWidth;   // รีเซ็ต animation ให้เล่นซ้ำได้ทุกครั้ง
+      slider.classList.add("is-flash");
     };
 
     // ปัดเองด้วยนิ้ว/trackpad → อัปเดตจุดเมื่อหยุดที่รูปใหม่
