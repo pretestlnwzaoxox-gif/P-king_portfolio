@@ -25,7 +25,7 @@ const SITE = {
     th: "เก็บแสง ผู้คน และเรื่องราว ทีละเฟรม",
   },
   intro: {
-    en: "I'm a photographer and content creator who loves turning real moments into images and short videos that people feel. I shoot portraits, events and lifestyle stories, and I make content that's bold, honest and full of energy.",
+    en: "Patipan Khamkhrueang (Sotus), 23, is an executive with a clear vision for social media content and its strategic direction.This website showcases the team’s body of work—ranging from portraits for college students to narrative-driven content produced under the Tier banner.It reflects a collaborative culture where everyone contributes, while also serving as a platform for me to express my own identity.",
     th: "ช่างภาพและคอนเทนต์ครีเอเตอร์ที่หลงใหลการเปลี่ยนช่วงเวลาจริงให้เป็นภาพและวิดีโอสั้นที่คนดูแล้วรู้สึกได้ ถ่ายพอร์ตเทรต งานอีเวนต์ และไลฟ์สไตล์ พร้อมทำคอนเทนต์ที่กล้า จริงใจ และเต็มไปด้วยพลัง",
   },
 
@@ -38,10 +38,10 @@ const SITE = {
   ],
 
   profile: {
-    // รูปโปรไฟล์อยู่ใน html/index.html (ไฟล์ images/about/profile.jpg)
+    // รูปโปรไฟล์อยู่ใน html/index.html (ไฟชล์ images/about/profile.jpg)
     background: {
-      en: "I started taking photos with my phone in high school and quickly fell in love with telling stories through images. Since then I've shot for campus events, local brands and friends' projects, while building my own audience on social media.",
-      th: "เริ่มถ่ายรูปด้วยมือถือตั้งแต่สมัยมัธยม แล้วก็หลงรักการเล่าเรื่องผ่านภาพตั้งแต่นั้น หลังจากนั้นได้ถ่ายงานกิจกรรมในมหาวิทยาลัย แบรนด์ท้องถิ่น และโปรเจกต์ของเพื่อนๆ ควบคู่กับการสร้างผู้ติดตามของตัวเองบนโซเชียลมีเดีย",
+      en: "Patipan Khamkhrueang (Sotus), 23, is an executive with a clear vision for social media content and its strategic direction.This website showcases the team’s body of work—ranging from portraits for college students to narrative-driven content produced under the Tier banner.It reflects a collaborative culture where everyone contributes, while also serving as a platform for me to express my own identity.",
+      th: "สวัสดีครับ ผมชื่อ ปฏิภาณ คำเครื่อง (โซตัส) อายุ 23 ปี มีความสนใจด้านการถ่ายภาพและการสร้างสรรค์คอนเทนต์บนโซเชียลมีเดียเว็บไซต์นี้รวบรวมผลงานของผม ทั้งการถ่ายภาพพอร์ตเทรต รับปริญญา แฟชั่น รวมถึงคอนเทนต์ด้านการเล่าเรื่อง การจัดเทียร์ลิสต์ การประชาสัมพันธ์ข่าวสารในมหาวิทยาลัย การโปรโมตอีเวนต์ และเบื้องหลังการถ่ายภาพขอบคุณทุกท่านที่เข้ามาเยี่ยมชมผลงานและทำความรู้จักตัวตนของผมผ่านเว็บไซต์แห่งนี้ครับ",
     },
     interests: [
       { en: "Portrait photography", th: "ถ่ายภาพบุคคล" },
@@ -67,20 +67,14 @@ const SITE = {
   education: [
     {
       level: { en: "High School", th: "มัธยมศึกษาตอนปลาย" },
-      institution: { en: "Your High School Name", th: "ชื่อโรงเรียนของคุณ" },
-      field: { en: "Science – Mathematics Program", th: "แผนการเรียนวิทย์ – คณิต" },
-      dates: "2017 – 2020",
-    },
-    {
-      level: { en: "High School", th: "มัธยมศึกษาตอนปลาย" },
-      institution: { en: "Your High School Name", th: "ชื่อโรงเรียนของคุณ" },
+      institution: { en: "klonghadpit School ", th: "โรงเรียนคลองหาดพิยาคม" },
       field: { en: "Science – Mathematics Program", th: "แผนการเรียนวิทย์ – คณิต" },
       dates: "2017 – 2020",
     },
     {
       level: { en: "Bachelor's Degree", th: "ปริญญาตรี" },
-      institution: { en: "Your University Name", th: "ชื่อมหาวิทยาลัยของคุณ" },
-      field: { en: "Communication Arts — Digital Media", th: "นิเทศศาสตร์ — สื่อดิจิทัล" },
+      institution: { en: "MAHASARAKHAM University", th: "มหาวิทยาลัยมหาสารคาม " },
+      field: { en: "Creative Media ", th: "สื่อนฤมิต" },
       dates: "2020 – 2024",
     },
   ],
