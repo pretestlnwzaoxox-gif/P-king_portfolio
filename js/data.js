@@ -32,9 +32,9 @@ const SITE = {
   // รูปตัวคุณ 3 รูปสำหรับหน้าปก เช่น
   // { src: "../images/hero/01.jpg", alt: "Portrait of me" },
   heroPhotos: [
-    {src: "../images/gojo.jpg", alt: "GOJO SATORU"},
-    {src: "../images/gojo2.jpg", alt: "GOJO SATORU"},
-    {src: "../images/gojo3.jpg", alt: "GOJO SATORU"},
+    {src: "../images/drive-download-20261217T061543Z-1-001/IMG_2850.JPG", alt: "GOJO SATORU"},
+    {src: "../images/drive-download-20261217T061543Z-1-001/IMG_2861.JPG", alt: "GOJO SATORU"},
+    {src: "../images/drive-download-20261217T061543Z-1-001/IMG_3127.JPG", alt: "GOJO SATORU"},
   ],
 
   profile: {
@@ -65,6 +65,12 @@ const SITE = {
 
   // Oldest first (chronological order)
   education: [
+    {
+      level: { en: "High School", th: "มัธยมศึกษาตอนปลาย" },
+      institution: { en: "Your High School Name", th: "ชื่อโรงเรียนของคุณ" },
+      field: { en: "Science – Mathematics Program", th: "แผนการเรียนวิทย์ – คณิต" },
+      dates: "2017 – 2020",
+    },
     {
       level: { en: "High School", th: "มัธยมศึกษาตอนปลาย" },
       institution: { en: "Your High School Name", th: "ชื่อโรงเรียนของคุณ" },
@@ -132,28 +138,11 @@ const SITE = {
         en: "Product shots and brand content for small businesses.",
         th: "ภาพสินค้าและคอนเทนต์แบรนด์สำหรับธุรกิจขนาดเล็ก",
       },
-      cover: "",
+      cover: "../images/drive-download-20261217T061543Z-1-001/IMG_2850.JPG",
       photos: [],
     },
   ],
 
-  // ===== VIDEO CONTENT =====
-  // ใส่ลิงก์คลิป Instagram / TikTok ที่ url → กดการ์ดแล้วเล่นคลิปบนเว็บได้เลย
-  //   Instagram: https://www.instagram.com/reel/XXXXXXX/   (หรือ /p/XXXXXXX/)
-  //   TikTok:    https://www.tiktok.com/@yourhandle/video/1234567890123456789
-  //   ⚠ ลิงก์สั้นของ TikTok (vt.tiktok.com/...) ใช้ไม่ได้ — เปิดในเบราว์เซอร์ก่อนแล้วคัดลอกลิงก์เต็ม
-  //   ⚠ บัญชีต้องเป็นสาธารณะ
-  // ลิงก์อื่น (หน้าโปรไฟล์ / YouTube) → การ์ดลิงก์ออกไปเปิดในแท็บใหม่เหมือนเดิม
-  // cover: รูปปกการ์ด (ไม่ใส่ก็ได้) — ชื่อไฟล์ใน Supabase เช่น "reel-cover-1.JPG"
-  //
-  // ตัวอย่าง (คัดลอกไปเพิ่มได้):
-  // {
-  //   title: { en: "My first reel", th: "รีลแรกของฉัน" },
-  //   description: { en: "Short description", th: "คำอธิบายสั้นๆ" },
-  //   platform: "Instagram",
-  //   cover: "",
-  //   url: "https://www.instagram.com/reel/XXXXXXX/",
-  // },
   videos: [
     {
       title: { en: "A day behind the camera", th: "หนึ่งวันหลังกล้อง" },
