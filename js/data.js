@@ -31,7 +31,11 @@ const SITE = {
 
   // รูปตัวคุณ 3 รูปสำหรับหน้าปก เช่น
   // { src: "../images/hero/01.jpg", alt: "Portrait of me" },
-  heroPhotos: [],
+  heroPhotos: [
+    {src: "../images/gojo.jpg", alt: "GOJO SATORU"},
+    {src: "../images/gojo2.jpg", alt: "GOJO SATORU"},
+    {src: "../images/gojo3.jpg", alt: "GOJO SATORU"},
+  ],
 
   profile: {
     // รูปโปรไฟล์อยู่ใน html/index.html (ไฟล์ images/about/profile.jpg)
@@ -155,7 +159,7 @@ const SITE = {
       title: { en: "A day behind the camera", th: "หนึ่งวันหลังกล้อง" },
       description: { en: "Vlog of a full event shoot, start to finish.", th: "วล็อกถ่ายงานอีเวนต์ตั้งแต่ต้นจนจบ" },
       platform: "TikTok",
-      cover: "",
+      cover: "../images/pking.png",
       url: "https://www.tiktok.com/@sotustoryz/video/7687520046117031188",
     },
     {
@@ -170,7 +174,7 @@ const SITE = {
       description: { en: "Cinematic street footage in the city.", th: "ฟุตเทจสตรีทในเมืองสไตล์ซีเนมาติก" },
       platform: "TikTok",
       cover: "",
-      url: "https://www.tiktok.com/@sotustoryz/video/7629369124656794901?_r=1&_t=ZS-9CF8MTrtnK0",
+      url: "https://www.tiktok.com/@sotustory z/video/7629369124656794901?_r=1&_t=ZS-9CF8MTrtnK0",
     },
     {
       title:{en: "Quick color grading tips", th: "ทริคเกรดสีสั้นๆ"},
