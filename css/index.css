@@ -53,7 +53,8 @@
   --font-poster-script: "Yellowtail", cursive;
   position: absolute;
   inset: 0;
-  z-index: 2;
+  /* ไม่ใส่ z-index ที่นี่ → ลูกแต่ละชั้นซ้อนกับรูปได้อิสระ:
+     PORTFOLIO (2) < ตัวคน .collage-cutout (3) < ชื่อ .hero-labels (4) */
   display: grid;
   align-items: center;
   justify-items: start;          /* PORTFOLIO ชิดซ้าย */
@@ -71,11 +72,13 @@
   font-size: clamp(6rem, 11vw, 10rem);
   line-height: 1;
   color: var(--red);
+  z-index: 2;
 }
 
 /* กล่องครอบ PORTFOLIO + ตัวเขียน */
 .hero-title-wrap {
   position: relative;
+  z-index: 2;                    /* อยู่หลังตัวคน (3) */
   --p: 0;   /* 0 = อยู่บนสุด → 1 = เลื่อนผ่าน hero แล้ว (main.js เป็นตัวอัปเดต) */
 }
 
@@ -122,6 +125,7 @@
 /* <div class="hero-labels"> PHOTOGRAPHER ........ PATIPAN KAMKUEANG */
 .hero-labels {
   position: absolute;
+  z-index: 4;                    /* อยู่หน้าตัวคน (.collage-cutout = 3) */
   left: 0; right: 0;
   bottom: 28px;
   display: flex;
@@ -230,7 +234,7 @@
 .collage-item.c4 { display: none; }
 
 /* ตัวคนที่ลบพื้นหลังแล้ว วางทับรูปเดิมตรงตำแหน่งเดียวกัน
-   z-index 3 > .hero-poster (2) → คนอยู่หน้าคำว่า PORTFOLIO, พื้นหลังอยู่ข้างหลัง */
+   z-index 3 > PORTFOLIO (2) → คนอยู่หน้าคำว่า PORTFOLIO แต่อยู่หลังชื่อ .hero-labels (4) */
 .collage-item .collage-cutout {
   position: absolute;
   inset: 0;
