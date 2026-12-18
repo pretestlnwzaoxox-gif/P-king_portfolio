@@ -112,7 +112,7 @@ const SITE = {
     { name: "Instagram", handle: "@sotustoryz", url: "https://www.instagram.com/sotustoryz?lqvp=MTdqemZtNjlzeGh0YQ==" },
     { name: "TikTok", handle: "@sotustoryz", url: "https://www.tiktok.com/@sotustoryz?_r=1&_t=ZS-9CF9OiU0GSi" },
     { name: "Facebook", handle: "ปฏิภาณ คำเครื่อง", url: "https://www.facebook.com/share/1J4RDHPuyH/" },
-    { name: "YouTube", handle: "Your Channel", url: "https://youtube.com/@yourchannel" },
+    { name: "Line", handle: "ไลฟ์ บอย", url: "https://line.me/ti/p/SvSegnNZfj" },
   ],
 
   // Each album opens album.html?id=<id>
