@@ -30,6 +30,7 @@ const I18N = {
     "about.photoAlt": "Profile photo",
     "about.kicker": "Who I am",
     "about.photoSoon": "Photo coming soon",
+    "tools.title": "Tools & Platforms",
 
     "education.title": "Education",
 
@@ -93,6 +94,7 @@ const I18N = {
     "about.photoAlt": "รูปโปรไฟล์",
     "about.kicker": "ตัวตนของฉัน",
     "about.photoSoon": "รูปภาพเร็วๆ นี้",
+    "tools.title": "เครื่องมือและแพลตฟอร์มที่ใช้",
 
     "education.title": "การศึกษา",
 

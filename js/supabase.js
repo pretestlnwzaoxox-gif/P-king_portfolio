@@ -49,6 +49,7 @@ async function sbLoadActivities() {
     title: r.title || "",
     description: r.description || "",
     date: r.activity_date || "",
+    type: r.type || "",          // หมวดหมู่ เช่น "portrait", "event" → ใช้จับคู่กับอัลบั้ม (albums[].type ใน data.js)
     photos: [...new Set([r.cover_path, ...images.filter((i) => i.activities_id === r.id).map((i) => i.images_path)])]
       .filter((x) => x && String(x).trim()),
   }));
@@ -61,6 +62,7 @@ function resolveImagePaths(site = SITE) {
     if (p.cutout) p.cutout = sbUrl(p.cutout);
   });
   site.aboutBgPhotos = (site.aboutBgPhotos || []).map(sbUrl);
+  (site.tools || []).forEach((x) => (x.logo = sbUrl(x.logo)));
   if (site.profile.photo) site.profile.photo = sbUrl(site.profile.photo);
   site.albums.forEach((a) => {
     a.cover = sbUrl(a.cover);
@@ -70,6 +72,20 @@ function resolveImagePaths(site = SITE) {
   site.videos.forEach((v) => (v.cover = sbUrl(v.cover)));
 }
 
+// อัลบั้มที่มี type (ใน data.js) → ดึงรูปจากกิจกรรมใน Supabase ที่ type ตรงกัน
+// รูป = รูปของทุกกิจกรรมในหมวดนั้น เรียงตามกิจกรรม (ใหม่ → เก่า) แล้วตามลำดับรูปในกิจกรรม
+// ปกอัลบั้ม: ใช้ cover ใน data.js ถ้ามี ไม่งั้นใช้รูปแรก
+// อัลบั้มที่ไม่มี type หรือไม่มีกิจกรรมตรงหมวด → ใช้ข้อมูลใน data.js ตามเดิม
+function fillAlbumsFromActivities(site = SITE) {
+  site.albums.forEach((album) => {
+    if (!album.type) return;
+    const acts = site.activities.filter((a) => a.type === album.type);
+    if (!acts.length) return;
+    album.photos = [...new Set(acts.flatMap((a) => a.photos))];
+    if (!album.cover) album.cover = album.photos[0] || "";
+  });
+}
+
 // โหลดกิจกรรมจาก Supabase มาแทน SITE.activities
 // ได้ข้อมูล (แม้ว่าง) → ใช้ข้อมูลจาก Supabase / โหลดไม่ได้ → ใช้ตัวอย่างใน data.js ตามเดิม
 async function loadSupabaseActivities(site = SITE) {
@@ -77,6 +93,7 @@ async function loadSupabaseActivities(site = SITE) {
     const acts = await sbLoadActivities();
     acts.forEach((a) => (a.photos = a.photos.map(sbUrl)));
     site.activities = acts;
+    fillAlbumsFromActivities(site);
   } catch (err) {
     console.warn(err);
   }
