@@ -41,7 +41,7 @@ async function sbSelect(table, query = "select=*") {
 // รูปในสไลด์ = cover_path ตามด้วยรูปใน activities_images (เรียงตาม sort_order)
 async function sbLoadActivities() {
   const [rows, images] = await Promise.all([
-    sbSelect("activities", "select=*&order=activity_date.desc"),
+    sbSelect("activities", "order=sort_order.asc,activity_date.desc"),
     sbSelect("activities_images", "select=*&order=sort_order.asc"),
   ]);
   return rows.map((r) => ({

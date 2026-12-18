@@ -18,7 +18,7 @@
    ========================================================= */
 
 const SITE = {
-  name: "P'King",
+  name: "Patipan kamkueang",
   role: { en: "Photographer / Content Creator", th: "ช่างภาพ / คอนเทนต์ครีเอเตอร์" },
   tagline: {
     en: "Capturing light, people and stories — one frame at a time.",
@@ -79,17 +79,18 @@ const SITE = {
   // Oldest first (chronological order)
   education: [
     {
-      level: { en: "High School", th: "มัธยมศึกษาตอนปลาย" },
-      institution: { en: "klonghadpit School ", th: "โรงเรียนคลองหาดพิยาคม" },
-      field: { en: "Science – Mathematics Program", th: "แผนการเรียนวิทย์ – คณิต" },
-      dates: "2017 – 2020",
-    },
-    {
       level: { en: "Bachelor's Degree", th: "ปริญญาตรี" },
       institution: { en: "MAHASARAKHAM University", th: "มหาวิทยาลัยมหาสารคาม " },
       field: { en: "Creative Media ", th: "สื่อนฤมิต" },
-      dates: "2020 – 2024",
+      dates: "2023 – 2026",
     },
+    {
+      level: { en: "High School", th: "มัธยมศึกษาตอนปลาย" },
+      institution: { en: "klonghadpitayakom School ", th: "โรงเรียนคลองหาดพิทยาคม" },
+      field: { en: "Science – Mathematics Program", th: "แผนการเรียนวิทย์ – คณิต" },
+      dates: "2019 – 2022",
+    },
+    
   ],
 
   // Set any url to "" to hide that channel
@@ -126,28 +127,7 @@ const SITE = {
       cover: "",
       photos: [],
     },
-    {
-      id: "street",
-      title: { en: "Street & Travel", th: "สตรีทและท่องเที่ยว" },
-      category: { en: "Travel", th: "ท่องเที่ยว" },
-      description: {
-        en: "City corners, markets and trips.",
-        th: "มุมเมือง ตลาด และการเดินทาง",
-      },
-      cover: "",
-      photos: [],
-    },
-    {
-      id: "product",
-      title: { en: "Product & Brand", th: "สินค้าและแบรนด์" },
-      category: { en: "Commercial", th: "งานคอมเมอร์เชียล" },
-      description: {
-        en: "Product shots and brand content for small businesses.",
-        th: "ภาพสินค้าและคอนเทนต์แบรนด์สำหรับธุรกิจขนาดเล็ก",
-      },
-      cover: "../images/drive-download-20261217T061543Z-1-001/IMG_2850.JPG",
-      photos: [],
-    },
+    
   ],
 
   videos: [
