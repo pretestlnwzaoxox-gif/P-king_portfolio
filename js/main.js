@@ -47,6 +47,7 @@ const ICONS = {
   Instagram: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
   TikTok: '<svg viewBox="0 0 24 24"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.5 2.8 2.4 4.6 5 5"/></svg>',
   Facebook: '<svg viewBox="0 0 24 24"><path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V10H6.5v3.5H9V21h3.5v-7.5H15l.5-3.5h-3V7a1 1 0 0 1 1-1H15z"/></svg>',
+  Line: '<svg viewBox="0 0 24 24"><path d="M12 3C6.5 3 2.5 6.4 2.5 10.5c0 3.7 3.2 6.7 7.5 7.4l-.5 3.1 4-3c4.7-.5 8-3.7 8-7.5C21.5 6.4 17.5 3 12 3z"/><g stroke-width="1.3"><path d="M6.4 8.6v3.6h1.7"/><path d="M9.9 8.6v3.6"/><path d="M11.8 12.2V8.6l2.6 3.6V8.6"/><path d="M17.8 8.6h-1.9v3.6h1.9M15.9 10.4h1.7"/></g></svg>',
   YouTube: '<svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg>',
   Email: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
 };
