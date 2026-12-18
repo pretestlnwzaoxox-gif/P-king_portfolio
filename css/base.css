@@ -298,6 +298,40 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--red); outline-o
   }
 }
 
+/* ---------- รูปค่อยๆ ปรากฏเมื่อโหลดเสร็จ (main.js ใส่ class "is-loaded") ----------
+   ระหว่างรอ: ซ่อนรูป + พื้นหลังกระพริบเบาๆ (skeleton) ให้รู้ว่ากำลังโหลด
+   โหลดเสร็จ: รูปจางเข้า + ชัดจากเบลอ + หดจากซูมเล็กน้อย */
+.photo-slide img:not(.is-loaded),
+.masonry-item img:not(.is-loaded),
+.video-cover img:not(.is-loaded) { opacity: 0; }
+.masonry-item img:not(.is-loaded) { aspect-ratio: 4 / 5; }   /* จองที่ไว้ก่อน รูปข้างล่างจะได้ไม่กระโดด */
+.photo-slide img.is-loaded,
+.masonry-item img.is-loaded,
+.video-cover img.is-loaded { animation: img-in 0.9s var(--ease) backwards; }
+@keyframes img-in {
+  from { opacity: 0; filter: blur(12px); transform: scale(1.04); }
+}
+.photo-slide,
+.masonry-item,
+.video-cover {
+  background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.18) 50%, transparent 70%);
+  background-size: 250% 100%;
+  animation: img-skeleton 1.4s linear infinite;
+}
+/* โหลดเสร็จแล้วหยุดแอนิเมชันพื้นหลัง (ประหยัดเครื่อง) */
+.photo-slide:has(img.is-loaded),
+.video-cover:has(img.is-loaded) { animation: none; }
+@keyframes img-skeleton {
+  from { background-position: 150% 0; }
+  to   { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo-slide img.is-loaded,
+  .masonry-item img.is-loaded,
+  .video-cover img.is-loaded { animation: none; }
+  .photo-slide, .masonry-item, .video-cover { animation: none; }
+}
+
 /* ---------- มือถือ: เมนูแบบพับ ---------- */
 @media (max-width: 760px) {
   .nav-toggle { display: block; }

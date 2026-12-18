@@ -59,6 +59,13 @@
 
             <!-- แถบแนะนำตัว + ปุ่ม ใต้ hero -->
             <div class="hero-intro-bar">
+                <!-- โลโก้แอปที่ใช้ (ตั้งใน SITE.tools ใน js/data.js, ไฟล์โลโก้ไว้ที่ images/logos/) -->
+                <div class="tools-strip" id="tools-strip">
+                    <p class="tools-label" data-i18n="tools.title">Tools &amp; Platforms</p>
+                    <div class="tools-viewport">
+                        <ul class="tools-track" id="tools-track"></ul>
+                    </div>
+                </div>
                 <div class="container hero-intro-inner">
                     <div class="hero-intro-text">
                         
@@ -79,7 +86,6 @@
             <div class="about-marquee" id="about-marquee" aria-hidden="true"></div>
             <div class="container">
                 <div class="section-head">
-                    <span class="section-num">01</span>
                     <h2 class="section-title" data-i18n="about.title">About Me</h2>
                 </div>
                 <div class="about-grid">
@@ -125,7 +131,6 @@
         <section id="education" class="section section-dark">
             <div class="container">
                 <div class="section-head">
-                    <span class="section-num">02</span>
                     <h2 class="section-title" data-i18n="education.title">Education</h2>
                 </div>
                 <ol class="timeline" id="education-list"></ol>
@@ -136,7 +141,6 @@
         <section id="albums" class="section">
             <div class="container">
                 <div class="section-head">
-                    <span class="section-num">03</span>
                     <h2 class="section-title" data-i18n="albums.title">Photo Albums</h2>
                 </div>
                 <div class="filters" id="album-filters"></div>
@@ -148,7 +152,6 @@
         <section id="videos" class="section section-dark">
             <div class="container">
                 <div class="section-head">
-                    <span class="section-num">04</span>
                     <h2 class="section-title" data-i18n="videos.title">Video Content</h2>
                 </div>
                 <div class="video-grid" id="video-grid"></div>
@@ -159,7 +162,6 @@
         <section id="activities" class="section">
             <div class="container">
                 <div class="section-head">
-                    <span class="section-num">05</span>
                     <h2 class="section-title" data-i18n="activities.title">Activities &amp; Experience</h2>
                 </div>
                 <div class="activity-list" id="activity-list"></div>
@@ -170,7 +172,6 @@
         <section id="contact" class="section contact">
             <div class="container">
                 <div class="section-head">
-                    <span class="section-num">06</span>
                     <h2 class="section-title" data-i18n="contact.title">Let's Work Together</h2>
                 </div>
                 <p class="contact-lead" data-i18n="contact.lead">Want a shoot, a collab, or content for your brand? Follow my work or send me a message.</p>

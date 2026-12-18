@@ -50,6 +50,20 @@ const SITE = {
     "../images/drive-download-20261217T061543Z-1-001/IMG_3142.JPG",
   ],
 
+  // โลโก้แอป/เครื่องมือ ใต้หน้าปก (เลื่อนวนจากขวาไปซ้าย)
+  //   name  = ชื่อที่แสดงใต้ไอคอน
+  //   logo  = ไฟล์โลโก้ เช่น "../images/logos/lightroom.png" (แนะนำ PNG/SVG พื้นใส สี่เหลี่ยมจัตุรัส)
+  //           เว้น "" ไว้ได้ → แสดงตัวย่อ (short) ในกรอบไอคอนแทน
+  //   short = ตัวย่อ 1–2 ตัวอักษร ใช้เมื่อยังไม่มีรูปโลโก้
+  tools: [
+    { name: "Lightroom",    short: "Lr", logo: "" },
+    { name: "Photoshop",    short: "Ps", logo: "" },
+    { name: "Premiere Pro", short: "Pr", logo: "" },
+    { name: "CapCut",       short: "Cc", logo: "" },
+    { name: "TikTok",       short: "Tk", logo: "" },
+    { name: "Instagram",    short: "Ig", logo: "" },
+  ],
+
   profile: {
     // รูปโปรไฟล์อยู่ใน html/index.html (ไฟชล์ images/about/profile.jpg)
     background: {
@@ -99,7 +113,6 @@ const SITE = {
     { name: "TikTok", handle: "@sotustoryz", url: "https://www.tiktok.com/@sotustoryz?_r=1&_t=ZS-9CF9OiU0GSi" },
     { name: "Facebook", handle: "ปฏิภาณ คำเครื่อง", url: "https://www.facebook.com/share/1J4RDHPuyH/" },
     { name: "YouTube", handle: "Your Channel", url: "https://youtube.com/@yourchannel" },
-    { name: "Email", handle: "you@example.com", url: "mailto:you@example.com" },
   ],
 
   // Each album opens album.html?id=<id>
@@ -107,6 +120,7 @@ const SITE = {
   albums: [
     {
       id: "portraits",
+      type: "portrait",   // ดึงรูปจากกิจกรรมใน Supabase ที่ type = "portrait"
       title: { en: "Portraits", th: "พอร์ตเทรต" },
       category: { en: "People", th: "บุคคล" },
       description: {
@@ -118,6 +132,7 @@ const SITE = {
     },
     {
       id: "events",
+      type: "event",      // ดึงรูปจากกิจกรรมใน Supabase ที่ type = "event"
       title: { en: "Events", th: "อีเวนต์" },
       category: { en: "Events", th: "อีเวนต์" },
       description: {

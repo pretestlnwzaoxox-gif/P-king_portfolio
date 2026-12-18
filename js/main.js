@@ -10,6 +10,22 @@ const esc = (s = "") =>
 // ลิงก์ภายนอกยอมรับเฉพาะ https: และ mailto: — กันลิงก์แบบ javascript: (XSS)
 const safeUrl = (u) => (/^(https:\/\/|mailto:)/i.test(String(u || "").trim()) ? String(u).trim() : "");
 
+/* รูปค่อยๆ ปรากฏเมื่อโหลดเสร็จ (ลดอาการกระตุก/ภาพโผล่ทีละครึ่ง)
+   รูปที่อยู่ใน FADE_IMG จะซ่อนไว้จนโหลดเสร็จ แล้วใส่ class "is-loaded" → CSS เล่นแอนิเมชัน fade-in
+   ใช้ event แบบ capture ที่ document จึงจับได้ทุกรูป รวมถึงรูปที่ main.js สร้างทีหลัง */
+const FADE_IMG = ".photo-slide img, .masonry-item img, .video-cover img";
+(() => {
+  const mark = (img) => img.classList.add("is-loaded");
+  const onDone = (e) => {
+    if (e.target.tagName === "IMG" && e.target.matches(FADE_IMG)) mark(e.target);
+  };
+  document.addEventListener("load", onDone, true);
+  document.addEventListener("error", onDone, true);   // โหลดไม่ได้ก็ต้องเลิกซ่อน
+  // รูปที่อยู่ใน cache โหลดเสร็จก่อนผูก event → ตรวจตอนมีรูปใหม่ถูกเพิ่มเข้าหน้า
+  const sweep = () => document.querySelectorAll(FADE_IMG).forEach((img) => img.complete && mark(img));
+  new MutationObserver(sweep).observe(document.documentElement, { childList: true, subtree: true });
+})();
+
 // ช่องรูปที่ยังว่าง ("" หรือ []) จะไม่ถูกสร้างเป็น <img> — เว็บแสดงเฉพาะตัวอักษร
 const hasImg = (src) => typeof src === "string" && src.trim() !== "";
 
@@ -62,6 +78,23 @@ function renderHome() {
   const bg = (SITE.aboutBgPhotos || []).filter(hasImg);
   const bgTrack = bg.map((src) => `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`).join("");
   $("#about-marquee").innerHTML = bg.length ? `<div class="about-marquee-track">${bgTrack}${bgTrack}</div>` : "";
+
+  // โลโก้แอปใต้หน้าปก (ใส่ชุดเดียวกัน 2 รอบ ให้เลื่อนวนต่อกันไม่มีรอยต่อ)
+  const tools = SITE.tools || [];
+  const toolItem = (x, hidden) => `<li class="tool"${hidden ? ' aria-hidden="true"' : ""}>
+      <span class="tool-icon">${
+        hasImg(x.logo)
+          ? `<img src="${esc(x.logo)}" alt="" loading="lazy" decoding="async">`
+          : `<span class="tool-short">${esc(x.short || String(x.name || "").slice(0, 2))}</span>`
+      }</span>
+      <span class="tool-name">${esc(x.name)}</span>
+    </li>`;
+  // ครึ่งแรกต้องยาวกว่าจอกว้างๆ (อย่างน้อย ~16 ไอคอน) ไม่งั้นเลื่อนไปแล้วด้านขวาจะว่าง
+  const reps = tools.length ? Math.ceil(16 / tools.length) : 0;
+  const half = Array.from({ length: reps }, () => tools).flat();
+  $("#tools-track").innerHTML =
+    half.map((x, i) => toolItem(x, i >= tools.length)).join("") + half.map((x) => toolItem(x, true)).join("");
+  $("#tools-strip").hidden = !tools.length;
 
   // Profile (รูปจัดการใน setupAboutPhoto)
   const pr = SITE.profile;
@@ -669,16 +702,92 @@ function setupLightbox() {
   };
 }
 
+/* เส้นแดงลากตามเมาส์ (cursor trail) — เฉพาะในแถบโลโก้แอป (.hero-intro-bar)
+   วาดบน <canvas> ที่อยู่ในแถบนั้น อยู่หลังไอคอน และคลิกทะลุได้
+   ทำงานเฉพาะอุปกรณ์ที่มีเมาส์ และผู้ใช้ไม่ได้ปิดแอนิเมชัน
+   ปรับได้: LIFE = เส้นอยู่นานกี่ ms, WIDTH = ความหนาสูงสุด, COLOR = สี (R,G,B) */
+function setupCursorTrail(area = $(".hero-intro-bar")) {
+  if (!area) return;   // หน้าที่ไม่มีแถบโลโก้ (เช่น album.html) ไม่ต้องทำ
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const LIFE = 450;
+  const WIDTH = 4;
+  const COLOR = "196, 0, 0";
+
+  const canvas = document.createElement("canvas");
+  canvas.className = "cursor-trail";
+  canvas.setAttribute("aria-hidden", "true");
+  area.prepend(canvas);
+  const ctx = canvas.getContext("2d");
+
+  let dpr = 1, w = 0, h = 0;
+  const resize = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = area.clientWidth;
+    h = area.clientHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+  };
+  resize();
+  new ResizeObserver(resize).observe(area);
+
+  const points = [];   // { x, y, t } พิกัดเทียบกับมุมซ้ายบนของแถบ
+  let running = false;
+
+  const draw = () => {
+    const now = performance.now();
+    while (points.length && now - points[0].t > LIFE) points.shift();   // ทิ้งจุดที่หมดอายุ
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    // วาดทีละช่วง: ปลายหางบางและจาง → หัวหนาและเข้ม
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i];
+      const life = 1 - (now - b.t) / LIFE;            // 1 = ใหม่, 0 = กำลังหาย
+      ctx.strokeStyle = `rgba(${COLOR}, ${(life * 0.85).toFixed(3)})`;
+      ctx.lineWidth = Math.max(0.5, WIDTH * life);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+    if (points.length) requestAnimationFrame(draw);
+    else running = false;   // ไม่มีเส้นแล้ว หยุดวาด (ไม่กินเครื่อง)
+  };
+
+  area.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const r = area.getBoundingClientRect();
+    points.push({ x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() });
+    if (!running) {
+      running = true;
+      requestAnimationFrame(draw);
+    }
+  }, { passive: true });
+  // เมาส์ออกนอกแถบ: ตัดเส้น ไม่ให้ลากต่อจากจุดเดิมตอนกลับเข้ามา (เส้นที่เหลือจะจางหายเอง)
+  area.addEventListener("pointerleave", () => {
+    const t = performance.now() - LIFE;   // ให้ทุกจุดหมดอายุภายใน ~0.12 วินาที
+    points.forEach((p) => (p.t = Math.min(p.t, t + 120)));
+  });
+}
+
 applyStaticI18n();
 fillCommon();
+setupCursorTrail();
 // แปลง path รูปเป็น URL ก่อนวาดหน้า แล้วค่อยโหลดกิจกรรมจาก Supabase (ระหว่างรอแสดง skeleton)
 if (typeof resolveImagePaths === "function") resolveImagePaths();
-if ($("#album-photos")) initAlbum();
-else {
+if ($("#album-photos")) {
+  // หน้าอัลบั้ม: รอโหลดรูปจาก Supabase (อัลบั้มที่มี type) ก่อนค่อยวาดหน้า
+  if (typeof loadSupabaseActivities === "function") loadSupabaseActivities().finally(initAlbum);
+  else initAlbum();
+} else {
   initHome();
   const done = () => {
     actState = "ready";
     renderActivities();
+    drawAlbums();   // อัลบั้มได้รูปจาก Supabase แล้ว → วาดการ์ดอัลบั้มใหม่
   };
   if (typeof loadSupabaseActivities === "function") loadSupabaseActivities().finally(done);
   else done();
