@@ -1,7 +1,7 @@
 # macOS
 .DS_Store
 
-# Secrets / local config
+# Secrets / l ocal config
 .env
 .env.*
 *.local

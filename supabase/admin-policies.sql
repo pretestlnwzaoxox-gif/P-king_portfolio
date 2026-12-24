@@ -1,0 +1,29 @@
+-- =========================================================
+-- สิทธิ์เขียนสำหรับหน้า admin (html/admin.html)
+-- รันครั้งเดียวใน Supabase → SQL Editor
+--
+-- ก่อนรัน:
+--   1. Authentication → Users → Add user → สร้าง email + password ของ admin
+--   2. Authentication → Sign In / Providers → ปิด "Allow new users to sign up"
+--   3. คัดลอก User UID ของ admin มาแทน <OWNER_UUID> ทุกจุดด้านล่าง (5 จุด)
+--
+-- policy "Public read" เดิม (anon อ่านได้) ไม่ถูกแตะ เว็บหลักทำงานเหมือนเดิม
+-- =========================================================
+
+-- ตารางกิจกรรม: admin เพิ่ม / แก้ / ลบ ได้
+create policy "Admin write activities" on public.activities
+  for all to authenticated
+  using (auth.uid() = '<OWNER_UUID>'::uuid)
+  with check (auth.uid() = '<OWNER_UUID>'::uuid);
+
+-- ตารางรูปของกิจกรรม
+create policy "Admin write activities_images" on public.activities_images
+  for all to authenticated
+  using (auth.uid() = '<OWNER_UUID>'::uuid)
+  with check (auth.uid() = '<OWNER_UUID>'::uuid);
+
+-- Storage: อัปโหลด / ลบไฟล์ใน bucket "can you stay with me" (ลบไฟล์ต้องมีสิทธิ์ select ด้วย จึงใช้ for all)
+create policy "Admin write bucket" on storage.objects
+  for all to authenticated
+  using (bucket_id = 'can you stay with me' and auth.uid() = '<OWNER_UUID>'::uuid)
+  with check (bucket_id = 'can you stay with me' and auth.uid() = '<OWNER_UUID>'::uuid);
