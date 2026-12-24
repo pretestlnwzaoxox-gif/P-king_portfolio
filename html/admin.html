@@ -26,35 +26,31 @@
     </section>
 
     <!-- ===== Dashboard ===== -->
-    <section id="dash-view" hidden>
+    <div id="dash-view" class="adm-shell" hidden>
         <header class="adm-bar">
-            <div class="container adm-bar-inner">
-                <strong>จัดการรูปกิจกรรม</strong>
-                <span class="adm-user" id="adm-user"></span>
-                <a href="index.html#activities" class="adm-link" target="_blank" rel="noopener">ดูหน้าเว็บ ↗</a>
-                <button type="button" class="btn btn-outline" id="logout-btn">ออกจากระบบ</button>
-            </div>
+            <strong class="adm-brand">ADMIN</strong>
+            <span class="adm-user" id="adm-user"></span>
+            <a href="index.html#activities" class="adm-link" target="_blank" rel="noopener">ดูหน้าเว็บ ↗</a>
+            <button type="button" class="adm-bar-btn" id="logout-btn">ออกจากระบบ</button>
         </header>
 
-        <main class="container adm-main">
-            <form id="new-act-form" class="adm-card adm-new">
-                <h2>เพิ่มกิจกรรมใหม่</h2>
-                <div class="adm-grid">
-                    <label>ชื่อ <input name="title" required></label>
-                    <label>วันที่ <input type="date" name="activity_date" required></label>
-                    <label>หมวด (type) <input name="type" placeholder="เช่น portrait"></label>
-                    <label>ลำดับ (sort_order) <input type="number" name="sort_order" value="0"></label>
-                </div>
-                <label>คำอธิบาย <textarea name="description" rows="2"></textarea></label>
-                <button type="submit" class="btn btn-red">+ เพิ่มกิจกรรม</button>
-            </form>
+        <!-- เมนูซ้าย: หมวดหมู่ -->
+        <aside class="adm-side">
+            <a href="#/new" class="btn btn-red adm-new-btn">＋ เพิ่มกิจกรรม</a>
+            <p class="adm-side-label">หมวดหมู่</p>
+            <nav id="cat-nav" class="adm-cats" aria-label="หมวดหมู่"></nav>
+        </aside>
 
-            <div id="act-list" aria-live="polite"></div>
-        </main>
-    </section>
+        <!-- เนื้อหา: เปลี่ยนตามเมนูที่เลือก -->
+        <main id="adm-content" class="adm-content" aria-live="polite"></main>
+    </div>
+
+    <!-- รายชื่อหมวดให้เลือกตอนพิมพ์ช่อง "หมวด" -->
+    <datalist id="type-options"></datalist>
 
     <div class="adm-toast" id="toast" role="status" hidden></div>
 
+    <script src="../js/data.js"></script>
     <script src="../js/supabase.js"></script>
     <script src="../js/admin.js"></script>
 </body>

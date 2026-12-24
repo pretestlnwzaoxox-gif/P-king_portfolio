@@ -9,7 +9,7 @@
 
 const MAX_SIDE = 2000;      // ย่อรูปให้ด้านยาวไม่เกินนี้ (px) ก่อนอัปโหลด
 const JPEG_QUALITY = 0.85;
-const SESSION_KEY = "pk_admin_session";
+const SESSION_KEY = "8916ef0c-8d1f-4ba7-b4e3-ecaa7b06b48d";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 
