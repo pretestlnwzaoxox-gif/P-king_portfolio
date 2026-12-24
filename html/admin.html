@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://dsvvmduwxnfrpvowxslw.supabase.co; font-src 'self' data:; connect-src 'self' https://dsvvmduwxnfrpvowxslw.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'">
+    <meta name="referrer" content="no-referrer">
+    <title>Admin — จัดการรูปกิจกรรม</title>
+    <link rel="stylesheet" href="../css/fonts.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body class="admin">
+    <!-- หน้านี้ไม่ได้ลิงก์จากเมนูของเว็บหลัก สิทธิ์เขียนจริงคุมด้วย login + RLS (supabase/admin-policies.sql) -->
+
+    <!-- ===== Login ===== -->
+    <section id="login-view" class="adm-login" hidden>
+        <form id="login-form" class="adm-card">
+            <h1 class="adm-title">Admin</h1>
+            <label>อีเมล <input type="email" name="email" autocomplete="username" required></label>
+            <label>รหัสผ่าน <input type="password" name="password" autocomplete="current-password" required></label>
+            <button type="submit" class="btn btn-red">เข้าสู่ระบบ</button>
+            <p class="adm-error" id="login-error" role="alert"></p>
+        </form>
+    </section>
+
+    <!-- ===== Dashboard ===== -->
+    <section id="dash-view" hidden>
+        <header class="adm-bar">
+            <div class="container adm-bar-inner">
+                <strong>จัดการรูปกิจกรรม</strong>
+                <span class="adm-user" id="adm-user"></span>
+                <a href="index.html#activities" class="adm-link" target="_blank" rel="noopener">ดูหน้าเว็บ ↗</a>
+                <button type="button" class="btn btn-outline" id="logout-btn">ออกจากระบบ</button>
+            </div>
+        </header>
+
+        <main class="container adm-main">
+            <form id="new-act-form" class="adm-card adm-new">
+                <h2>เพิ่มกิจกรรมใหม่</h2>
+                <div class="adm-grid">
+                    <label>ชื่อ <input name="title" required></label>
+                    <label>วันที่ <input type="date" name="activity_date" required></label>
+                    <label>หมวด (type) <input name="type" placeholder="เช่น portrait"></label>
+                    <label>ลำดับ (sort_order) <input type="number" name="sort_order" value="0"></label>
+                </div>
+                <label>คำอธิบาย <textarea name="description" rows="2"></textarea></label>
+                <button type="submit" class="btn btn-red">+ เพิ่มกิจกรรม</button>
+            </form>
+
+            <div id="act-list" aria-live="polite"></div>
+        </main>
+    </section>
+
+    <div class="adm-toast" id="toast" role="status" hidden></div>
+
+    <script src="../js/supabase.js"></script>
+    <script src="../js/admin.js"></script>
+</body>
+</html>

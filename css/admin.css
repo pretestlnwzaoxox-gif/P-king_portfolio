@@ -1,0 +1,97 @@
+/* =========================================================
+   admin.css — หน้า admin (html/admin.html)
+   ใช้ตัวแปรสี / ปุ่ม .btn จาก base.css
+   ========================================================= */
+
+body.admin { background: #f1f1f1; min-height: 100vh; }
+body.admin::after { display: none; }              /* ปิด film grain ในหน้า admin */
+body.is-busy { cursor: progress; }
+body.is-busy button, body.is-busy .adm-drop { pointer-events: none; opacity: 0.6; }
+
+[hidden] { display: none !important; }
+
+.adm-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.adm-card h2 { font-family: var(--font-heading); font-weight: 400; font-size: 1.5rem; margin-bottom: 16px; }
+.adm-card h3 { font-size: 1rem; margin: 20px 0 10px; }
+
+/* ---------- Login ---------- */
+.adm-login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.adm-login .adm-card { width: min(380px, 100%); display: grid; gap: 14px; }
+.adm-title { font-family: var(--font-heading); font-weight: 400; font-size: 2.4rem; color: var(--red); }
+.adm-error { color: var(--red); font-size: 0.9rem; min-height: 1.2em; }
+
+/* ---------- ฟอร์ม ---------- */
+.adm-card label { display: grid; gap: 4px; font-size: 0.85rem; color: var(--gray); }
+.adm-card input, .adm-card textarea {
+  font: inherit;
+  color: var(--black);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  background: #fff;
+  width: 100%;
+}
+.adm-card input:focus, .adm-card textarea:focus { outline: 2px solid var(--red); outline-offset: -1px; }
+.adm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.adm-span { grid-column: 1 / -1; }
+.adm-new > label { margin-bottom: 12px; }
+.adm-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.adm-danger { color: var(--red); border-color: var(--red); }
+
+/* ---------- แถบบน ---------- */
+.adm-bar { position: sticky; top: 0; z-index: 10; background: var(--black); color: #fff; }
+.adm-bar-inner { display: flex; align-items: center; gap: 16px; min-height: 60px; flex-wrap: wrap; }
+.adm-bar .btn-outline { color: #fff; border-color: #fff; padding: 6px 14px; }
+.adm-user { margin-left: auto; font-size: 0.85rem; opacity: 0.7; }
+.adm-link { font-size: 0.9rem; text-decoration: underline; }
+.adm-main { padding-top: 24px; padding-bottom: 60px; }
+.adm-empty, .adm-muted { color: var(--gray); }
+
+/* ---------- รูป ---------- */
+.adm-cover { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 0.85rem; color: var(--gray); }
+.adm-cover img { width: 96px; height: 96px; object-fit: cover; }
+
+.adm-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.adm-photo { border: 1px solid var(--line); background: #fafafa; display: grid; }
+.adm-photo.is-cover { outline: 3px solid var(--red); }
+.adm-photo img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.adm-photo-name { font-size: 0.72rem; color: var(--gray); padding: 4px 6px; overflow-wrap: anywhere; }
+.adm-photo-btns { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 6px 6px; }
+.adm-photo-btns button {
+  font-size: 0.75rem;
+  border: 1px solid var(--line);
+  padding: 3px 7px;
+  background: #fff;
+}
+.adm-photo-btns button:hover:not(:disabled) { border-color: var(--black); }
+.adm-photo-btns button:disabled { opacity: 0.35; cursor: default; }
+
+.adm-drop {
+  margin-top: 14px;
+  border: 2px dashed #c9c9c9;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--gray);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.adm-drop:hover, .adm-drop:focus-visible, .adm-drop.is-over { border-color: var(--red); background: #fff5f5; color: var(--black); }
+
+/* ---------- Toast ---------- */
+.adm-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 100;
+  background: var(--black);
+  color: #fff;
+  padding: 10px 18px;
+  font-size: 0.9rem;
+  max-width: calc(100% - 32px);
+}
+.adm-toast.is-error { background: var(--red); }
