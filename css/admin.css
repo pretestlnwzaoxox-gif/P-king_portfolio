@@ -225,18 +225,55 @@ body.is-busy button, body.is-busy .adm-drop { pointer-events: none; opacity: 0.6
   .adm-bar { flex-wrap: wrap; gap: 10px; padding: 10px 16px; position: static; }
   .adm-user { display: none; }
   .adm-link { margin-left: auto; }
-  .adm-side { position: sticky; top: 0; z-index: 9; height: auto; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; min-width: 0; scrollbar-width: none; }
-  .adm-new-btn { margin: 0; flex: none; padding: 8px 14px; }
+  /* แถบหมวด: ติดด้านบนตอนเลื่อน เห็นทุกหมวด (ขึ้นบรรทัดใหม่ถ้าไม่พอ) */
+  .adm-side { position: sticky; top: 0; z-index: 9; height: auto; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--line); min-width: 0; }
   .adm-side-label { display: none; }
-  .adm-cats { display: flex; gap: 6px; }
-  .adm-cat { flex: none; border-left: 0; border: 1px solid var(--line); padding: 6px 10px; }
+  .adm-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+  .adm-cat { flex: none; min-height: 40px; border-left: 0; border: 1px solid var(--line); border-radius: 99px; padding: 6px 8px 6px 14px; }
+  .adm-cat.is-active { border-color: var(--red); }
   .adm-cat small { display: none; }
-  .adm-content { padding: 20px 16px 80px; }
+
+  /* ปุ่มเพิ่มกิจกรรม: ปุ่มลอยมุมขวาล่าง กดด้วยนิ้วโป้งได้ */
+  .adm-new-btn {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 50;
+    margin: 0;
+    padding: 14px 20px;
+    border-radius: 99px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  }
+  .adm-toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  /* หน้ากิจกรรม / หน้าเพิ่มกิจกรรม: ไม่ต้องมีปุ่มลอย (บังปุ่มใต้รูปและฟอร์ม) */
+  body[data-view="act"] .adm-new-btn, body[data-view="new"] .adm-new-btn { display: none; }
+  body[data-view="act"] .adm-toast, body[data-view="new"] .adm-toast { bottom: calc(16px + env(safe-area-inset-bottom)); }
+
+  .adm-content { padding: 18px 16px calc(110px + env(safe-area-inset-bottom)); }
+  .adm-head { margin-bottom: 16px; gap: 12px; }
+  .adm-stats div { padding: 6px 12px; }
+  .adm-stats b { font-size: 1.15rem; }
   .adm-panel { padding: 16px; }
+  .adm-tab { flex: 1; text-align: center; padding: 12px 10px; }
+
+  /* การ์ดกิจกรรม 2 คอลัมน์ */
+  .adm-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .adm-act-body { padding: 8px 10px 10px; }
+  .adm-act-body strong { font-size: 0.92rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .adm-act-body span { font-size: 0.75rem; }
+  .adm-act-add { min-height: 160px; }
+  .adm-badge { font-size: 0.68rem; padding: 1px 6px; }
+
+  /* ช่องกรอก 16px: กัน iOS ซูมหน้าเองตอนแตะ */
+  .admin input, .admin textarea { font-size: 16px; padding: 11px 12px; }
+  .adm-actions .btn { flex: 1; text-align: center; }
+  .adm-danger-zone .btn { width: 100%; text-align: center; }
+  .adm-drop { padding: 22px 14px; }
 }
 
 /* มือถือ: รูปในกิจกรรม 2 คอลัมน์ ปุ่มเรียงเป็น 2 แถว */
 @media (max-width: 560px) {
   .adm-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .adm-photo-btns { grid-template-columns: 1fr 1fr; }
+  .adm-photo-btns { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .adm-photo-btns button { min-height: 40px; font-size: 0.8rem; }
 }
