@@ -125,12 +125,23 @@ let activities = [];   // แถวจากตาราง activities
 let images = [];       // แถวจากตาราง activities_images
 
 async function loadAll() {
-  [activities, images] = await Promise.all([
-    rest("activities", "select=*&order=sort_order.asc,activity_date.desc"),
-    rest("activities_images", "select=*&order=sort_order.asc,id.asc"),
-  ]);
+  loadState = "loading";
   render();
+  try {
+    [activities, images] = await Promise.all([
+      rest("activities", "select=*&order=sort_order.asc,activity_date.desc"),
+      rest("activities_images", "select=*&order=sort_order.asc,id.asc"),
+    ]);
+    loadState = "ready";
+  } catch (err) {
+    loadState = "error";
+    throw err;
+  } finally {
+    render();
+  }
 }
+
+const reload = () => run("โหลดข้อมูล", loadAll);
 
 const imagesOf = (actId) => images.filter((i) => i.activities_id === actId);
 
@@ -141,6 +152,55 @@ function fileStillUsed(path, { exceptImageId, exceptCoverOf } = {}) {
     images.some((i) => i.images_path === path && i.id !== exceptImageId)
   );
 }
+
+/* ---------- Route (hash) ----------
+   #/                 กิจกรรมทั้งหมด
+   #/cat/<type>       กิจกรรมในหมวด (#/cat/_none = ไม่มีหมวด)
+   #/new[/<type>]     ฟอร์มเพิ่มกิจกรรม (ใส่หมวดให้ล่วงหน้าได้)
+   #/act/<id>[/info]  กิจกรรม: แท็บรูป / แท็บข้อมูล */
+const NO_TYPE = "_none";
+// ไปยัง route ที่กำหนด (ถ้าอยู่ที่ route นั้นแล้ว hashchange ไม่ยิง → วาดใหม่เอง)
+const go = (hash) => (location.hash === hash ? render() : (location.hash = hash));
+const enc = encodeURIComponent;
+let loadState = "idle";   // idle | loading | ready | error
+
+function parseRoute() {
+  const [view = "", arg = "", sub = ""] = location.hash.replace(/^#\/?/, "").split("/").map((s) => {
+    try { return decodeURIComponent(s); } catch { return s; }
+  });
+  if (view === "new") return { view: "new", type: arg === NO_TYPE ? "" : arg };
+  if (view === "act" && arg) return { view: "act", id: Number(arg), tab: sub === "info" ? "info" : "photos" };
+  if (view === "cat" && arg) return { view: "cat", type: arg };
+  return { view: "cat", type: "" };
+}
+
+const catHref = (type) => (type ? `#/cat/${enc(type)}` : "#/");
+const typeKey = (a) => a.type || NO_TYPE;
+
+// หมวด = อัลบั้มที่มี type ใน data.js + type อื่นที่มีในกิจกรรม
+function categories() {
+  const cats = new Map();
+  const albums = typeof SITE !== "undefined" && Array.isArray(SITE.albums) ? SITE.albums : [];
+  albums.forEach((al) => {
+    if (al.type && !cats.has(al.type)) cats.set(al.type, { type: al.type, label: al.title?.th || al.title?.en || al.type });
+  });
+  activities.forEach((a) => {
+    if (a.type && !cats.has(a.type)) cats.set(a.type, { type: a.type, label: a.type });
+  });
+  return [...cats.values()];
+}
+
+function catLabel(type) {
+  if (!type) return "กิจกรรมทั้งหมด";
+  if (type === NO_TYPE) return "ไม่มีหมวด";
+  return categories().find((c) => c.type === type)?.label || type;
+}
+
+const actsOfType = (type) => (type ? activities.filter((a) => typeKey(a) === type) : activities);
+const fileLabel = (path) => {
+  const last = String(path || "").split("/").pop();
+  try { return decodeURIComponent(last); } catch { return last; }
+};
 
 /* ---------- Render ---------- */
 function el(tag, attrs = {}, ...children) {
@@ -156,48 +216,156 @@ function el(tag, attrs = {}, ...children) {
 }
 
 function render() {
-  const list = $("#act-list");
-  list.replaceChildren();
-  if (!activities.length) {
-    list.append(el("p", { class: "adm-empty" }, "ยังไม่มีกิจกรรม — เพิ่มจากฟอร์มด้านบน"));
-    return;
-  }
-  activities.forEach((a) => list.append(renderActivity(a)));
+  const route = parseRoute();
+  document.body.dataset.view = route.view;   // ให้ CSS รู้ว่าอยู่หน้าไหน (เช่น ซ่อนปุ่มลอยบนมือถือ)
+  renderNav(route);
+  renderTypeOptions();
+  let view;
+  if (loadState === "loading" || loadState === "idle") view = [el("p", { class: "adm-empty" }, "กำลังโหลดข้อมูล…")];
+  else if (loadState === "error") view = renderLoadError();
+  else if (route.view === "new") view = renderNew(route.type);
+  else if (route.view === "act") {
+    const a = activities.find((x) => x.id === route.id);
+    view = a ? renderActivity(a, route.tab) : renderMissing(route.id);
+  } else view = renderCategory(route.type);
+  $("#adm-content").replaceChildren(...view.filter(Boolean));
 }
 
-function renderActivity(a) {
+function renderNav(route) {
+  let active = null;
+  if (route.view === "cat") active = route.type;
+  else if (route.view === "act") {
+    const a = activities.find((x) => x.id === route.id);
+    if (a) active = typeKey(a);
+  }
+  const item = (type, label, sub, count) =>
+    el("a", { href: catHref(type), class: "adm-cat" + (active === type ? " is-active" : ""), "aria-current": active === type ? "page" : null },
+      el("span", {}, label, sub ? el("small", {}, sub) : null),
+      el("b", {}, String(count)));
+
+  const untyped = actsOfType(NO_TYPE).length;
+  $("#cat-nav").replaceChildren(
+    item("", "ทั้งหมด", null, activities.length),
+    ...categories().map((c) => item(c.type, c.label, c.label !== c.type ? c.type : null, actsOfType(c.type).length)),
+    ...(untyped ? [item(NO_TYPE, "ไม่มีหมวด", null, untyped)] : [])
+  );
+}
+
+function renderTypeOptions() {
+  $("#type-options").replaceChildren(...categories().map((c) => el("option", { value: c.type }, c.label)));
+}
+
+const stat = (n, label) => el("div", {}, el("b", {}, String(n)), el("span", {}, label));
+
+function head(crumb, title, stats = []) {
+  return el("div", { class: "adm-head" },
+    el("div", {}, el("p", { class: "adm-crumb" }, crumb), el("h1", {}, title)),
+    stats.length ? el("div", { class: "adm-stats" }, stats) : null);
+}
+
+function renderLoadError() {
+  return [el("div", { class: "adm-empty-box" },
+    el("p", {}, "โหลดข้อมูลไม่สำเร็จ (ดูรายละเอียดที่ข้อความแจ้งเตือนด้านล่าง)"),
+    el("button", { type: "button", class: "btn btn-red", onclick: reload }, "ลองใหม่"))];
+}
+
+function renderMissing(id) {
+  return [el("div", { class: "adm-empty-box" },
+    el("p", {}, `ไม่พบกิจกรรม #${id} (อาจถูกลบไปแล้ว)`),
+    el("a", { href: "#/", class: "btn btn-red" }, "กลับไปหน้ากิจกรรมทั้งหมด"))];
+}
+
+function renderCategory(type) {
+  const acts = actsOfType(type);
+  const photoCount = acts.reduce((n, a) => n + imagesOf(a.id).length, 0);
+  const newHref = `#/new${type && type !== NO_TYPE ? "/" + enc(type) : ""}`;
+  const top = head(type && type !== NO_TYPE ? `หมวด · ${type}` : "หมวด", catLabel(type),
+    [stat(acts.length, "กิจกรรม"), stat(photoCount, "รูป")]);
+
+  if (!acts.length) {
+    return [top, el("div", { class: "adm-empty-box" },
+      el("p", {}, "ยังไม่มีกิจกรรมในหมวดนี้"),
+      el("a", { href: newHref, class: "btn btn-red" }, "＋ เพิ่มกิจกรรม"))];
+  }
+  return [top, el("div", { class: "adm-cards" },
+    acts.map(actCard),
+    el("a", { href: newHref, class: "adm-act-card adm-act-add" }, "＋", el("span", {}, "เพิ่มกิจกรรม")))];
+}
+
+function actCard(a) {
+  const n = imagesOf(a.id).length;
+  return el("a", { href: `#/act/${a.id}`, class: "adm-act-card" },
+    el("div", { class: "adm-act-thumb" },
+      a.cover_path ? el("img", { src: sbUrl(a.cover_path), alt: "", loading: "lazy" }) : "ยังไม่มีรูปปก",
+      a.type ? el("span", { class: "adm-badge" }, a.type) : null),
+    el("div", { class: "adm-act-body" },
+      el("strong", {}, a.title || "(ไม่มีชื่อ)"),
+      el("span", {}, `${a.activity_date || "ไม่ระบุวันที่"} · ${n} รูป`)));
+}
+
+// ช่องฟอร์มกิจกรรม (ใช้ทั้งหน้าเพิ่มใหม่และแท็บข้อมูล) — ชื่อช่องตรงกับ formValues()
+function activityFields(a = {}) {
+  return [
+    el("fieldset", {},
+      el("legend", {}, "ข้อมูลกิจกรรม"),
+      el("label", {}, "ชื่อ", el("input", { name: "title", value: a.title || "", required: true })),
+      el("label", {}, "คำอธิบาย", el("textarea", { name: "description", rows: 3 }, a.description || ""))),
+    el("fieldset", { class: "adm-form-row" },
+      el("legend", {}, "การจัดหมวด"),
+      el("label", {}, "วันที่", el("input", { type: "date", name: "activity_date", value: a.activity_date || "" })),
+      el("label", {}, "หมวด (type)",
+        el("input", { name: "type", value: a.type || "", list: "type-options", placeholder: "เช่น portrait" }),
+        el("small", {}, "ตรงกับ type ของอัลบั้มใน data.js")),
+      el("label", {}, "ลำดับ (sort_order)",
+        el("input", { type: "number", name: "sort_order", value: a.sort_order ?? 0 }),
+        el("small", {}, "เลขน้อยแสดงก่อน"))),
+  ];
+}
+
+function renderNew(type) {
+  const back = catHref(type);
+  const form = el("form", { class: "adm-form", onsubmit: (e) => { e.preventDefault(); createActivity(form); } },
+    ...activityFields({ type }),
+    el("div", { class: "adm-actions" },
+      el("button", { type: "submit", class: "btn btn-red" }, "สร้างกิจกรรม"),
+      el("a", { href: back, class: "btn btn-outline" }, "ยกเลิก")));
+  return [
+    el("a", { href: back, class: "adm-back" }, `← ${catLabel(type)}`),
+    head("กิจกรรมใหม่", "เพิ่มกิจกรรม"),
+    el("div", { class: "adm-panel" }, form,
+      el("p", { class: "adm-hint" }, "สร้างกิจกรรมก่อน แล้วอัปโหลดรูปได้ในหน้าถัดไป")),
+  ];
+}
+
+function renderActivity(a, tab) {
   const imgs = imagesOf(a.id);
+  const tabLink = (key, label) =>
+    el("a", { href: `#/act/${a.id}${key === "info" ? "/info" : ""}`, class: "adm-tab" + (tab === key ? " is-active" : ""),
+      "aria-current": tab === key ? "page" : null }, label);
 
-  const form = el("form", { class: "adm-grid", onsubmit: (e) => { e.preventDefault(); saveActivity(a.id, form); } },
-    el("label", {}, "ชื่อ ", el("input", { name: "title", value: a.title || "", required: true })),
-    el("label", {}, "วันที่ ", el("input", { type: "date", name: "activity_date", value: a.activity_date || "" })),
-    el("label", {}, "หมวด (type) ", el("input", { name: "type", value: a.type || "" })),
-    el("label", {}, "ลำดับ (sort_order) ", el("input", { type: "number", name: "sort_order", value: a.sort_order ?? 0 })),
-    el("label", { class: "adm-span" }, "คำอธิบาย ", el("textarea", { name: "description", rows: 2 }, a.description || "")),
-    el("div", { class: "adm-actions adm-span" },
-      el("button", { type: "submit", class: "btn btn-red" }, "บันทึกข้อมูล"),
-      el("button", { type: "button", class: "btn btn-outline adm-danger", onclick: () => deleteActivity(a) }, "ลบกิจกรรม"))
-  );
+  return [
+    el("a", { href: catHref(typeKey(a)), class: "adm-back" }, `← ${catLabel(typeKey(a))}`),
+    head(`#${a.id} · ${a.activity_date || "ไม่ระบุวันที่"}${a.type ? " · " + a.type : ""}`, a.title || "(ไม่มีชื่อ)",
+      [stat(imgs.length, "รูป")]),
+    el("nav", { class: "adm-tabs", "aria-label": "ส่วนของกิจกรรม" },
+      tabLink("photos", `รูป (${imgs.length})`), tabLink("info", "ข้อมูล")),
+    el("div", { class: "adm-panel" }, tab === "info" ? infoPanel(a) : photosPanel(a, imgs)),
+    tab === "info"
+      ? el("div", { class: "adm-danger-zone" },
+          el("p", {}, `ลบกิจกรรมนี้และรูปทั้งหมด ${imgs.length} รูป — ย้อนกลับไม่ได้`),
+          el("button", { type: "button", class: "btn btn-outline adm-danger", onclick: () => deleteActivity(a) }, "ลบกิจกรรม"))
+      : null,
+  ];
+}
 
-  const cover = a.cover_path
-    ? el("figure", { class: "adm-cover" },
-        el("img", { src: sbUrl(a.cover_path), alt: "", loading: "lazy" }),
-        el("figcaption", {}, `ปก: ${a.cover_path}`))
-    : el("p", { class: "adm-muted" }, "ยังไม่มีรูปปก — กด “ตั้งเป็นปก” ที่รูปด้านล่าง");
+function infoPanel(a) {
+  const form = el("form", { class: "adm-form", onsubmit: (e) => { e.preventDefault(); saveActivity(a.id, form); } },
+    ...activityFields(a),
+    el("div", { class: "adm-actions" }, el("button", { type: "submit", class: "btn btn-red" }, "บันทึกข้อมูล")));
+  return form;
+}
 
-  const grid = el("ul", { class: "adm-photos" },
-    imgs.map((img, idx) =>
-      el("li", { class: "adm-photo" + (img.images_path === a.cover_path ? " is-cover" : "") },
-        el("img", { src: sbUrl(img.images_path), alt: img.images_path, loading: "lazy" }),
-        el("span", { class: "adm-photo-name" }, `${idx + 1}. ${img.images_path}`),
-        el("div", { class: "adm-photo-btns" },
-          el("button", { type: "button", title: "เลื่อนขึ้น", disabled: idx === 0, onclick: () => moveImage(a.id, idx, -1) }, "←"),
-          el("button", { type: "button", title: "เลื่อนลง", disabled: idx === imgs.length - 1, onclick: () => moveImage(a.id, idx, 1) }, "→"),
-          el("button", { type: "button", onclick: () => setCover(a, img.images_path) }, "ตั้งเป็นปก"),
-          el("button", { type: "button", class: "adm-danger", onclick: () => deleteImage(img) }, "ลบ"))
-      ))
-  );
-
+function photosPanel(a, imgs) {
   const fileInput = el("input", { type: "file", accept: "image/*", multiple: true, hidden: true,
     onchange: (e) => { uploadImages(a, [...e.target.files]); e.target.value = ""; } });
 
@@ -207,16 +375,40 @@ function renderActivity(a) {
       ondragover: (e) => { e.preventDefault(); drop.classList.add("is-over"); },
       ondragleave: () => drop.classList.remove("is-over"),
       ondrop: (e) => { e.preventDefault(); drop.classList.remove("is-over"); uploadImages(a, [...e.dataTransfer.files]); } },
-    "＋ ลากรูปมาวาง หรือคลิกเพื่อเลือก (เลือกได้หลายรูป ระบบย่อรูปให้อัตโนมัติ)", fileInput);
+    el("strong", {}, "＋ ลากรูปมาวาง หรือคลิกเพื่อเลือก"),
+    el("span", {}, `เลือกได้หลายรูป · ระบบย่อรูปให้อัตโนมัติ (ด้านยาวไม่เกิน ${MAX_SIDE}px)`),
+    fileInput);
 
-  return el("article", { class: "adm-card adm-act", "data-id": a.id },
-    el("h2", {}, `#${a.id} ${a.title || "(ไม่มีชื่อ)"}`),
-    form,
-    cover,
-    el("h3", {}, `รูปในกิจกรรม (${imgs.length})`),
-    grid,
-    drop
-  );
+  // ปกที่ไม่ได้อยู่ในรายการรูป (เช่นตั้งเป็น URL ไว้เอง)
+  const coverOutside = a.cover_path && !imgs.some((i) => i.images_path === a.cover_path)
+    ? el("div", { class: "adm-cover-only" },
+        el("img", { src: sbUrl(a.cover_path), alt: "", loading: "lazy" }),
+        el("span", {}, `รูปปก: ${fileLabel(a.cover_path)} (ไม่ได้อยู่ในรายการรูปด้านล่าง)`))
+    : null;
+
+  const grid = el("ul", { class: "adm-photos" },
+    imgs.map((img, idx) => {
+      const isCover = img.images_path === a.cover_path;
+      return el("li", { class: "adm-photo" + (isCover ? " is-cover" : "") },
+        el("div", { class: "adm-photo-img" },
+          el("img", { src: sbUrl(img.images_path), alt: fileLabel(img.images_path), title: fileLabel(img.images_path), loading: "lazy" }),
+          el("span", { class: "adm-photo-no" }, String(idx + 1)),
+          isCover ? el("span", { class: "adm-badge" }, "ปก") : null),
+        el("div", { class: "adm-photo-btns" },
+          el("button", { type: "button", title: "เลื่อนไปก่อน", "aria-label": "เลื่อนไปก่อน", disabled: idx === 0, onclick: () => moveImage(a.id, idx, -1) }, "←"),
+          el("button", { type: "button", title: "เลื่อนไปหลัง", "aria-label": "เลื่อนไปหลัง", disabled: idx === imgs.length - 1, onclick: () => moveImage(a.id, idx, 1) }, "→"),
+          el("button", { type: "button", disabled: isCover, onclick: () => setCover(a, img.images_path) }, isCover ? "เป็นปกอยู่" : "ตั้งเป็นปก"),
+          el("button", { type: "button", class: "adm-danger", onclick: () => deleteImage(img) }, "ลบ")));
+    }));
+
+  return [
+    coverOutside,
+    drop,
+    el("p", { class: "adm-hint" }, imgs.length
+      ? "ลำดับรูป = ลำดับที่แสดงบนเว็บ · กรอบแดง = รูปปก"
+      : "ยังไม่มีรูปในกิจกรรมนี้ — รูปแรกที่อัปโหลดจะถูกตั้งเป็นปกอัตโนมัติ"),
+    imgs.length ? grid : null,
+  ].filter(Boolean);
 }
 
 /* ---------- Actions ---------- */
@@ -252,8 +444,7 @@ function formValues(form) {
 const createActivity = (form) => run("เพิ่มกิจกรรม", async () => {
   const [row] = await rest("activities", "", { method: "POST", body: formValues(form) });
   activities.push(row);
-  form.reset();
-  render();
+  go(`#/act/${row.id}`);   // ไปหน้ากิจกรรมใหม่ เพื่ออัปโหลดรูปต่อ
 });
 
 const saveActivity = (id, form) => run("บันทึกข้อมูล", async () => {
@@ -273,7 +464,7 @@ const deleteActivity = (a) => {
     activities = activities.filter((x) => x.id !== a.id);
     images = images.filter((i) => i.activities_id !== a.id);
     for (const f of files) if (!fileStillUsed(f)) await deleteFile(f).catch((e) => console.warn(e));
-    render();
+    go(catHref(typeKey(a)));
   });
 };
 
@@ -356,7 +547,7 @@ async function showDashboard() {
   $("#login-view").hidden = true;
   $("#dash-view").hidden = false;
   $("#adm-user").textContent = session.email;
-  await run("โหลดข้อมูล", loadAll);
+  await reload();
 }
 
 $("#login-form").addEventListener("submit", async (e) => {
@@ -384,9 +575,11 @@ $("#logout-btn").addEventListener("click", async () => {
   showLogin();
 });
 
-$("#new-act-form").addEventListener("submit", (e) => {
-  e.preventDefault();
-  createActivity(e.target);
+// เปลี่ยนเมนู / แท็บ → วาดหน้าใหม่ตาม hash
+window.addEventListener("hashchange", () => {
+  if (!session) return;
+  render();
+  window.scrollTo(0, 0);
 });
 
 // เริ่มต้น: มี session เดิม → เข้า dashboard เลย
