@@ -22,8 +22,35 @@ create policy "Admin write activities_images" on public.activities_images
   using (auth.uid() = '<OWNER_UUID>'::uuid)
   with check (auth.uid() = '<OWNER_UUID>'::uuid);
 
--- Storage: อัปโหลด / ลบไฟล์ใน bucket "can you stay with me" (ลบไฟล์ต้องมีสิทธิ์ select ด้วย จึงใช้ for all)
+-- Storage: อัปโหลด / ลบไฟล์ใน bucket ที่ใช้ในเว็บ (ลบไฟล์ต้องมีสิทธิ์ select ด้วย จึงใช้ for all)
+-- เคยรันไฟล์นี้ไปแล้ว → รันเฉพาะตั้งแต่บรรทัด drop policy ลงไป (แทน policy เดิมที่มี bucket เดียว)
+-- เพิ่ม bucket ใหม่ทีหลัง → เติมชื่อในรายการทั้ง 2 ชุด แล้วรันส่วนนี้ซ้ำ
+drop policy if exists "Admin write bucket" on storage.objects;
 create policy "Admin write bucket" on storage.objects
   for all to authenticated
-  using (bucket_id = 'can you stay with me' and auth.uid() = '<OWNER_UUID>'::uuid)
-  with check (bucket_id = 'can you stay with me' and auth.uid() = '<OWNER_UUID>'::uuid);
+  using (bucket_id in (
+    'can you stay with me',
+    'congrat_flower',
+    'first_golden',
+    'Folloe me',
+    'Friday smile',
+    'Gloden beauty',
+    'Kiss you merry me',
+    'MISS ICONIC',
+    'POP EYE',
+    'SUN BUNNY',
+    'ROJANAKORN'
+  ) and auth.uid() = '<OWNER_UUID>'::uuid)
+  with check (bucket_id in (
+    'can you stay with me',
+    'congrat_flower',
+    'first_golden',
+    'Folloe me',
+    'Friday smile',
+    'Gloden beauty',
+    'Kiss you merry me',
+    'MISS ICONIC',
+    'POP EYE',
+    'SUN BUNNY',
+    'ROJANAKORN'
+  ) and auth.uid() = '<OWNER_UUID>'::uuid);
