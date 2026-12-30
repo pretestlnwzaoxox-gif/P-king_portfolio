@@ -147,3 +147,31 @@ function videoEmbed(url) {
   }
   return null;
 }
+
+/* ---------- ยอดผู้เข้าชม (ตาราง site_visits — สร้างด้วย supabase/visits.sql) ---------- */
+const OWNER_KEY = "site-owner";        // หน้า admin ตั้งไว้ตอน login → ไม่นับเครื่องของเจ้าของเว็บ
+const VISIT_KEY = "last-visit-day";    // วันล่าสุดที่เบราว์เซอร์นี้ถูกนับ
+
+// วันที่ตามเวลาไทย "YYYY-MM-DD" (offset = เลื่อนกี่วัน เช่น -1 = เมื่อวาน)
+const thaiDay = (offset = 0) =>
+  new Date(Date.now() + 7 * 3600_000 + offset * 86_400_000).toISOString().slice(0, 10);
+
+// เปิดหน้า 1 ครั้ง = 1 view / เบราว์เซอร์เดิมในวันเดียวกัน = ผู้เข้าชม 1 คน
+// ส่งแค่ว่าเป็นคนใหม่ของวันนี้ไหม ไม่ส่งข้อมูลส่วนตัว และถ้าส่งไม่ได้ เว็บทำงานต่อตามปกติ
+async function trackVisit() {
+  if (!/^https?:$/.test(location.protocol) || /^(localhost|127\.|192\.168\.|\[::1\])/.test(location.hostname)) return;   // ตอนทดสอบในเครื่อง
+  if (navigator.webdriver) return;     // บอต
+  try {
+    if (localStorage.getItem(OWNER_KEY)) return;
+    const today = thaiDay();
+    const isNew = localStorage.getItem(VISIT_KEY) !== today;
+    const res = await fetch(`${URL_SUPABASE}/rest/v1/rpc/track_visit`, {
+      method: "POST",
+      headers: { apikey: ANNON_API_KEY, Authorization: `Bearer ${ANNON_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ new_visitor: isNew }),
+    });
+    if (res.ok && isNew) localStorage.setItem(VISIT_KEY, today);
+  } catch (err) {
+    console.warn(err);
+  }
+}

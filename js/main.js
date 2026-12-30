@@ -796,3 +796,4 @@ if ($("#album-photos")) {
   if (typeof loadSupabaseVideos === "function") loadSupabaseVideos().finally(videosDone);
   else videosDone();
 }
+if (typeof trackVisit === "function") trackVisit();   // นับยอดผู้เข้าชม (ดูยอดในหน้า admin)

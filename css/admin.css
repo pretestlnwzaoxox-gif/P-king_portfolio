@@ -2,7 +2,7 @@
    admin.css — หน้า admin (html/admin.html)
    ใช้ตัวแปรสี / ฟอนต์จาก base.css
    โครง: เมนูซ้าย (adm-side) + เนื้อหา (adm-content) — มือถือ: เมนูเป็นแถบบน
-   หลัก: สีแดงทึบใช้กับปุ่มหลักและรูปปกเท่านั้น
+   หลัก: สีแดงทึบใช้กับปุ่มหลัก รูปปก และการ์ดตัวเลขใบแรกในหน้าภาพรวม
    ========================================================= */
 
 body.admin {
@@ -81,10 +81,62 @@ body.is-busy button, body.is-busy .adm-drop { pointer-events: none; opacity: 0.6
 .adm-cat.is-active { background: #fdeeee; color: var(--red); font-weight: 600; }
 .adm-cat.is-active b { color: var(--red); }
 
-.adm-account { margin-top: auto; display: grid; justify-items: start; gap: 4px; padding: 16px 12px 0; border-top: 1px solid var(--line); font-size: 0.88rem; }
-.adm-account a, .adm-account button { padding: 5px 0; }
-.adm-account a:hover, .adm-account button:hover { color: var(--red); }
-.adm-user { max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); font-size: 0.8rem; }
+/* ดูหน้าเว็บ = ปุ่มขอบเทา / ออกจากระบบ = ปุ่มแดงอ่อน แยกให้ต่างกันชัด กันกดผิด */
+.adm-account { margin-top: auto; display: grid; gap: 14px; padding: 16px 12px 0; border-top: 1px solid var(--line); font-size: 0.88rem; }
+.adm-account a, .adm-account button { display: flex; align-items: center; justify-content: center; min-height: 42px; padding: 6px 14px; border: 1px solid #d9d9de; border-radius: 10px; font-weight: 600; white-space: nowrap; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.adm-account a:hover { border-color: #a9a9b0; background: var(--soft); }
+.adm-account button { border-color: transparent; background: #fdeeee; color: var(--red); }
+.adm-account button:hover { background: var(--red); color: #fff; }
+/* ชื่อบัญชี: ป้ายไฟนีออนแบบไฟ REC ของกล้อง — ตัวดำบนพื้นแดง + จุดไฟกระพริบ + แสงวิ่งผ่าน
+   (แดงสว่างกว่า --red เพื่อให้ตัวดำอ่านออก) */
+.adm-user {
+  position: relative;
+  align-self: flex-start;
+  flex: none;
+  max-width: calc(100% - 24px);
+  margin: -18px 12px 0;          /* ชิดใต้คำว่า ADMIN */
+  padding: 3px 9px 3px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 3px 9px 3px 9px;
+  background: linear-gradient(100deg, #ff3030, #ff6a4d);
+  color: #000;
+  font-size: 0.68rem;
+  font-weight: 700;
+  animation: user-neon 1.8s ease-in-out infinite;
+}
+.adm-user:empty { display: none; }
+/* จุดไฟ REC */
+.adm-user::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #000;
+  animation: user-rec 0.9s steps(2, jump-none) infinite alternate;
+}
+/* แสงวิ่งผ่านป้าย */
+.adm-user::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.6) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: user-shine 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes user-neon {
+  0%, 100% { box-shadow: 0 0 4px rgba(255, 48, 48, 0.35); filter: brightness(1); }
+  50% { box-shadow: 0 0 6px #ff3030, 0 0 18px 3px rgba(255, 48, 48, 0.7); filter: brightness(1.15); }
+}
+@keyframes user-rec { from { opacity: 1; } to { opacity: 0.15; } }
+@keyframes user-shine { 0%, 40% { transform: translateX(-100%); } 80%, 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .adm-user, .adm-user::before, .adm-user::after { animation: none; }
+}
 
 .adm-content { padding: 36px 40px 64px; width: 100%; max-width: 1240px; }
 
@@ -124,6 +176,66 @@ body.is-busy button, body.is-busy .adm-drop { pointer-events: none; opacity: 0.6
 .adm-tools .adm-btn { border-color: transparent; background: none; }
 .adm-tools .adm-btn:hover { background: var(--soft); }
 .adm-tools .is-danger { margin-left: auto; }
+
+/* ---------- ภาพรวม ---------- */
+.adm-quick { display: flex; flex-wrap: wrap; gap: 10px; }
+.adm-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.adm-stat { display: grid; align-content: start; gap: 2px; padding: 20px 22px; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); transition: box-shadow 0.2s; }
+.adm-stat:hover { box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06), 0 12px 28px rgba(0, 0, 0, 0.1); }
+.adm-stat span { font-size: 0.92rem; color: var(--text-2); }
+.adm-stat strong { font-size: 2.2rem; font-weight: 700; line-height: 1.25; }
+.adm-stat small { font-size: 0.82rem; color: var(--text-2); }
+.adm-section { margin-top: 36px; }
+.adm-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.adm-section-head h2 { font-family: var(--font-body); font-size: 1.15rem; font-weight: 700; line-height: 1.4; }
+.adm-more-link { padding: 4px 0; font-size: 0.92rem; color: var(--red); font-weight: 600; }
+.adm-more-link:hover { text-decoration: underline; }
+.adm-recent { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.adm-todo, .adm-todo-ok { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.adm-todo-ok { padding: 18px 20px; color: #1d7a3e; }
+.adm-todo li + li { border-top: 1px solid var(--line); }
+.adm-todo a { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 10px 18px; }
+.adm-todo a:hover { background: var(--soft); }
+.adm-todo a:focus-visible { outline-offset: -2px; }
+.adm-todo a > span { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.adm-todo small { font-size: 0.86rem; color: var(--text-2); }
+.adm-todo .adm-icon { color: var(--text-2); }
+.adm-todo .adm-icon:first-child { color: #8a5000; }
+
+/* โทนขาว-แดงของหน้าภาพรวม: พื้นอมชมพู การ์ดใบแรกแดงทึบ ที่เหลือแดงอ่อน */
+body[data-view="home"] { background: linear-gradient(180deg, #fbe3e3 0, #fbf3f3 420px) no-repeat #fbf3f3; }
+body[data-view="home"] .adm-head p { color: #6b4a4a; }
+.adm-stat { position: relative; overflow: hidden; background: linear-gradient(135deg, #fff 30%, #ffdcdc); border: 1px solid #f3cccc; }
+.adm-stat .adm-icon { position: absolute; top: 18px; right: 18px; width: 40px; height: 40px; padding: 9px; border-radius: 12px; background: var(--red); color: #fff; }
+.adm-stat strong { color: var(--red); }
+.adm-stat:first-child { background: linear-gradient(135deg, var(--red), var(--red-dark)); border-color: transparent; }
+.adm-stat:first-child :is(span, strong, small) { color: #fff; }
+.adm-stat:first-child .adm-icon { background: #fff; color: var(--red); }
+.adm-section-head h2 { padding-left: 12px; border-left: 4px solid var(--red); }
+.adm-todo, .adm-todo-ok, .adm-recent .adm-card { border: 1px solid #f3d6d6; }
+.adm-todo li + li { border-top-color: #f6dfdf; }
+.adm-todo a:hover { background: #fff3f3; }
+.adm-todo .adm-icon:first-child { width: 36px; height: 36px; padding: 8px; border-radius: 10px; background: #fde4e4; color: var(--red); }
+
+/* ยอดผู้เข้าชม */
+.adm-visits { padding: 22px; background: #fff; border: 1px solid #f3d6d6; border-radius: var(--radius); box-shadow: var(--shadow); }
+.adm-visits-note { color: var(--text-2); }
+.adm-visit-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.adm-visit-nums div { display: grid; }
+.adm-visit-nums div + div { padding-left: 16px; border-left: 1px solid #f6dfdf; }
+.adm-visit-nums span { font-size: 0.88rem; color: var(--text-2); }
+.adm-visit-nums strong { font-size: 1.8rem; line-height: 1.3; }
+.adm-visit-nums small, .adm-visit-title { font-size: 0.82rem; color: var(--text-2); }
+.adm-visit-title { margin-top: 20px; }
+.adm-bars { display: flex; margin-top: 12px; }
+.adm-bars li { position: relative; flex: 1; min-width: 0; display: grid; gap: 6px; padding: 0 2px; text-align: center; font-size: 0.75rem; color: var(--text-2); white-space: nowrap; }
+.adm-bar { display: flex; align-items: flex-end; justify-content: center; height: 110px; border-bottom: 1px solid #e3cccc; }
+.adm-bar i { width: 100%; max-width: 24px; min-height: 3px; border-radius: 4px 4px 0 0; background: var(--red); }
+.adm-bar i.is-zero { min-height: 0; }
+.adm-bars li:hover .adm-bar { background: #fff3f3; }
+.adm-bars .is-today span { color: var(--black); font-weight: 600; }
+.adm-bars li:is(:hover, :focus-visible)::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 4px); left: 0; z-index: 2; padding: 6px 10px; border-radius: 8px; background: var(--black); color: #fff; font-size: 0.8rem; pointer-events: none; }
+.adm-bars li:nth-child(n + 8)::after { left: auto !important; right: 0; }
 
 /* ---------- แท็บ ---------- */
 .adm-tabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 20px; background: #e9e9ec; border-radius: 12px; }
@@ -215,8 +327,10 @@ body.is-busy button, body.is-busy .adm-drop { pointer-events: none; opacity: 0.6
   .adm-shell { display: block; }
   .adm-side { position: static; height: auto; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px 16px; padding: 14px 16px 12px; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
   .adm-side .adm-brand { padding: 0; }
-  .adm-account { grid-column: 2; grid-row: 1; display: flex; gap: 16px; margin: 0; padding: 0; border: 0; }
-  .adm-user, .adm-side-label { display: none; }
+  .adm-account { grid-column: 2; grid-row: 1; display: flex; gap: 10px; margin: 0; padding: 0; border: 0; font-size: 0.82rem; }
+  .adm-account a, .adm-account button { padding: 6px 10px; }
+  .adm-user { grid-column: 1 / -1; justify-self: start; max-width: 100%; margin: -8px 0 2px; }   /* แถวใต้ ADMIN */
+  .adm-side-label { display: none; }
   /* เมนูเป็นปุ่มเม็ดยา ขึ้นบรรทัดใหม่ถ้าไม่พอ เห็นครบทุกหมวด */
   .adm-menu { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
   .adm-cats { display: contents; }
@@ -228,6 +342,15 @@ body.is-busy button, body.is-busy .adm-drop { pointer-events: none; opacity: 0.6
   .adm-head h1 { font-size: 1.45rem; }
   .admin .adm-search { max-width: none; }
   .adm-cards, .adm-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .adm-stats { gap: 10px; }
+  .adm-visits { padding: 16px; }
+  .adm-visit-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm-visit-nums div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .adm-stat { padding: 14px; }
+  .adm-stat strong { font-size: 1.7rem; }
+  .adm-stat .adm-icon { display: none; }   /* การ์ดแคบ เหลือที่ให้ตัวเลข */
+  .adm-section { margin-top: 28px; }
+  body[data-view="home"] .adm-head { flex-wrap: wrap; }
   .adm-card-body { padding: 10px 12px 12px; }
   .adm-card-body strong { font-size: 0.93rem; }
   .adm-tools { flex-wrap: wrap; padding: 4px; }

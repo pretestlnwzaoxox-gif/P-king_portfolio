@@ -171,6 +171,20 @@ let images = [];       // แถวจากตาราง activities_images
 let videos = [];       // แถวจากตาราง videos
 let videosError = "";  // โหลดตาราง videos ไม่ได้ (เช่นยังไม่ได้รัน supabase/videos.sql) → ส่วนกิจกรรมยังใช้ได้
 
+let visits = [];       // แถวจากตาราง site_visits (วันละ 1 แถว ใหม่ → เก่า)
+let visitsError = "";  // ยังไม่ได้รัน supabase/visits.sql → ส่วนอื่นยังใช้ได้
+
+async function loadVisits() {
+  try {
+    visits = await rest("site_visits", "select=*&order=day.desc");
+    visitsError = "";
+  } catch (err) {
+    console.warn(err);
+    visits = [];
+    visitsError = err.message;
+  }
+}
+
 async function loadVideos() {
   try {
     videos = await rest("videos", "select=*&order=sort_order.asc,id.asc");
@@ -190,6 +204,7 @@ async function loadAll() {
       rest("activities", "select=*&order=sort_order.asc,activity_date.desc"),
       rest("activities_images", "select=*&order=sort_order.asc,id.asc"),
       loadVideos(),
+      loadVisits(),
     ]);
     loadState = "ready";
   } catch (err) {
@@ -215,7 +230,8 @@ function fileStillUsed(path, { exceptImageId, exceptCoverOf } = {}) {
 }
 
 /* ---------- Route (hash) ----------
-   #/                 กิจกรรมทั้งหมด
+   #/                 ภาพรวม (หน้าแรกหลัง login)
+   #/all              กิจกรรมทั้งหมด
    #/cat/<type>       กิจกรรมในหมวด (#/cat/_none = ไม่มีหมวด)
    #/new[/<type>]     ฟอร์มเพิ่มกิจกรรม (ใส่หมวดให้ล่วงหน้าได้)
    #/act/<id>[/info]  กิจกรรม: แท็บรูป / แท็บข้อมูล
@@ -224,7 +240,12 @@ function fileStillUsed(path, { exceptImageId, exceptCoverOf } = {}) {
    #/video/<id>       แก้วิดีโอ */
 const NO_TYPE = "_none";
 // ไปยัง route ที่กำหนด (ถ้าอยู่ที่ route นั้นแล้ว hashchange ไม่ยิง → วาดใหม่เอง)
-const go = (hash) => (location.hash === hash ? render() : (location.hash = hash));
+// ใช้หลังทำงานสำเร็จ → ถือว่าฟอร์มบันทึกแล้ว ไม่ต้องเตือน
+const go = (hash) => {
+  formSnapshot = null;
+  if (location.hash === hash) render();
+  else location.hash = hash;
+};
 const enc = encodeURIComponent;
 let loadState = "idle";   // idle | loading | ready | error
 
@@ -237,10 +258,11 @@ function parseRoute() {
   if (view === "videos") return { view: "videos" };
   if (view === "video" && arg) return { view: "video", id: arg === "new" ? null : Number(arg) };
   if (view === "cat" && arg) return { view: "cat", type: arg };
-  return { view: "cat", type: "" };
+  if (view === "all") return { view: "cat", type: "" };
+  return { view: "home" };
 }
 
-const catHref = (type) => (type ? `#/cat/${enc(type)}` : "#/");
+const catHref = (type) => (type ? `#/cat/${enc(type)}` : "#/all");
 const typeKey = (a) => a.type || NO_TYPE;
 
 // หมวด = อัลบั้มที่มี type ใน data.js + type อื่นที่มีในกิจกรรม
@@ -283,6 +305,8 @@ function el(tag, attrs = {}, ...children) {
 
 // ไอคอนเส้น (24x24)
 const ICON_PATHS = {
+  home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
+  alert: "M12 4l9 16H3zM12 10v4M12 17h.01",
   grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   folder: "M3 6.5h6l2 2.5h10v10.5H3z",
   video: "M3 5h18v14H3zM10 9v6l5-3z",
@@ -326,6 +350,7 @@ function render() {
   let view;
   if (loadState === "loading" || loadState === "idle") view = [el("p", { class: "adm-empty" }, "กำลังโหลดข้อมูล…")];
   else if (loadState === "error") view = renderLoadError();
+  else if (route.view === "home") view = renderHome();
   else if (route.view === "new") view = renderNew(route.type);
   else if (route.view === "act") {
     const a = activities.find((x) => x.id === route.id);
@@ -334,7 +359,21 @@ function render() {
   else if (route.view === "video") view = renderVideoPage(route.id);
   else view = renderCategory(route.type);
   $("#adm-content").replaceChildren(...view.filter(Boolean));
+  formSnapshot = formState();
 }
+
+/* ---------- เตือนก่อนข้อมูลหาย ----------
+   จำค่าในฟอร์มตอนวาดหน้า แล้วเทียบกับค่าตอนจะออก: ต่างกัน = ยังไม่ได้บันทึก */
+let formSnapshot = null;
+
+const currentForm = () => $("#adm-content form.adm-form");
+function formState() {
+  const form = currentForm();
+  if (!form) return null;
+  return JSON.stringify([...new FormData(form)].map(([k, v]) => [k, v instanceof File ? `${v.name}:${v.size}` : v]));
+}
+const formDirty = () => formSnapshot !== null && formState() !== formSnapshot;
+const confirmLeave = () => !formDirty() || confirm("มีข้อมูลที่แก้แล้วยังไม่ได้บันทึก\nออกจากหน้านี้โดยไม่บันทึก?");
 
 function renderNav(route) {
   let active = null;
@@ -345,9 +384,10 @@ function renderNav(route) {
   }
   const item = (href, ic, label, count, on) =>
     el("a", { href, class: "adm-cat" + (on ? " is-active" : ""), "aria-current": on ? "page" : null },
-      icon(ic), el("span", {}, label), el("b", {}, String(count)));
+      icon(ic), el("span", {}, label), count == null ? null : el("b", {}, String(count)));
   const cat = (type, label, ic = "folder") => item(catHref(type), ic, label, actsOfType(type).length, active === type);
 
+  $("#home-nav").replaceChildren(item("#/", "home", "ภาพรวม", null, route.view === "home"));
   $("#cat-nav").replaceChildren(
     cat("", "ทั้งหมด", "grid"),
     ...categories().map((c) => cat(c.type, c.label)),
@@ -376,7 +416,94 @@ function renderLoadError() {
 }
 
 function renderMissing(id) {
-  return [emptyBox(`ไม่พบกิจกรรม #${id} (อาจถูกลบไปแล้ว)`, linkBtn("กลับไปหน้ากิจกรรมทั้งหมด", "#/", "is-primary"))];
+  return [emptyBox(`ไม่พบกิจกรรม #${id} (อาจถูกลบไปแล้ว)`, linkBtn("กลับไปหน้ากิจกรรมทั้งหมด", "#/all", "is-primary"))];
+}
+
+/* ---------- ภาพรวม ---------- */
+// รายการที่ข้อมูลยังไม่ครบ → [{ title, missing: [...], href }]
+function incompleteItems() {
+  const items = [];
+  activities.forEach((a) => {
+    const photos = [!imagesOf(a.id).length && "รูป", !a.cover_path && "รูปปก"].filter(Boolean);
+    const info = [!(a.description || "").trim() && "คำอธิบาย", !a.activity_date && "วันที่", !a.type && "หมวด"].filter(Boolean);
+    if (photos.length || info.length) {
+      items.push({ title: a.title || "(ไม่มีชื่อ)", note: `ยังไม่มี${[...photos, ...info].join(", ")}`,
+        href: `#/act/${a.id}${photos.length ? "" : "/info"}` });
+    }
+  });
+  videos.forEach((v) => {
+    const notes = [!v.cover_path && "ยังไม่มีรูปปก", !checkVideoUrl(v.url).plays && "ลิงก์นี้เล่นในเว็บไม่ได้"].filter(Boolean);
+    if (notes.length) items.push({ title: `วิดีโอ: ${videoTitle(v)}`, note: notes.join(", "), href: `#/video/${v.id}` });
+  });
+  if (videosError) items.push({ title: "ส่วนวิดีโอ", note: "ยังใช้งานไม่ได้ กดเพื่อดูวิธีแก้", href: "#/videos" });
+  return items;
+}
+
+const num = (n) => Number(n).toLocaleString("th-TH");
+
+// ยอดผู้เข้าชม: ตัวเลขสรุป + กราฟแท่ง 14 วันล่าสุด
+function visitsPanel() {
+  if (visitsError) {
+    return el("p", { class: "adm-visits adm-visits-note" }, visitsError.includes("→ 404")
+      ? "ยังไม่ได้เปิดใช้การนับยอด — รันไฟล์ supabase/visits.sql ใน Supabase → SQL Editor แล้วรีเฟรชหน้านี้"
+      : `โหลดยอดผู้เข้าชมไม่สำเร็จ: ${visitsError}`);
+  }
+  const byDay = new Map(visits.map((v) => [v.day, v]));
+  const lastDays = (n) => Array.from({ length: n }, (_, i) => {
+    const day = thaiDay(i - n + 1);
+    return { day, views: byDay.get(day)?.views || 0, visitors: byDay.get(day)?.visitors || 0 };
+  });
+  const sum = (rows, key) => rows.reduce((n, r) => n + r[key], 0);
+  const figure = (label, rows) => el("div", {}, el("span", {}, label),
+    el("strong", {}, num(sum(rows, "visitors"))), el("small", {}, `เปิดดู ${num(sum(rows, "views"))} ครั้ง`));
+
+  const days = lastDays(14);
+  const max = Math.max(1, ...days.map((d) => d.visitors));
+  const bars = days.map((d, i) => {
+    const tip = `${showDate(d.day)}: ${num(d.visitors)} คน · เปิดดู ${num(d.views)} ครั้ง`;
+    const bar = el("i", { class: d.visitors ? "" : "is-zero" });
+    bar.style.height = `${(d.visitors / max) * 100}%`;
+    return el("li", { tabindex: 0, "aria-label": tip, "data-tip": tip, class: i === 13 ? "is-today" : "" },
+      el("div", { class: "adm-bar" }, bar), el("span", {}, i === 13 ? "วันนี้" : String(Number(d.day.slice(8)))));
+  });
+  return el("div", { class: "adm-visits" },
+    el("div", { class: "adm-visit-nums" }, figure("วันนี้", lastDays(1)), figure("7 วันล่าสุด", lastDays(7)),
+      figure("30 วันล่าสุด", lastDays(30)), figure("ทั้งหมด", visits)),
+    el("p", { class: "adm-visit-title" }, `ผู้เข้าชมต่อวัน (คน) 14 วันล่าสุด · สูงสุด ${num(Math.max(...days.map((d) => d.visitors)))} คน`),
+    el("ul", { class: "adm-bars" }, bars),
+    el("p", { class: "adm-visit-title" }, "คนเดิมเข้าหลายวัน นับวันละ 1 คน · ไม่นับเครื่องที่เคย login หน้า admin"));
+}
+
+function renderHome() {
+  const stat = (href, ic, label, value, note) => el("a", { href, class: "adm-stat" },
+    icon(ic), el("span", {}, label), el("strong", {}, value), el("small", {}, note));
+  const section = (title, action, ...body) => el("section", { class: "adm-section" },
+    el("div", { class: "adm-section-head" }, el("h2", {}, title), action), ...body);
+
+  const usedCats = new Set(activities.map((a) => a.type).filter(Boolean)).size;
+  const todo = incompleteItems();
+  const recent = [...activities]
+    .sort((x, y) => (y.activity_date || "").localeCompare(x.activity_date || "") || y.id - x.id)
+    .slice(0, 4);
+
+  return [
+    head("ภาพรวม", "สรุปเนื้อหาทั้งหมดบนเว็บ", el("div", { class: "adm-quick" },
+      videosError ? null : linkBtn("＋ เพิ่มวิดีโอ", "#/video/new"),
+      linkBtn("＋ เพิ่มกิจกรรม", "#/new", "is-primary"))),
+    el("div", { class: "adm-stats" },
+      stat("#/all", "grid", "กิจกรรม", activities.length.toLocaleString("th-TH"), `ใน ${usedCats} หมวด`),
+      stat("#/all", "image", "รูปภาพ", images.length.toLocaleString("th-TH"), "จากทุกกิจกรรม"),
+      stat("#/videos", "video", "วิดีโอ", videosError ? "–" : videos.length.toLocaleString("th-TH"), videosError ? "ยังใช้งานไม่ได้" : "Instagram / TikTok")),
+    section("ผู้เข้าชมเว็บ", null, visitsPanel()),
+    section(todo.length ? `ต้องตรวจสอบ (${todo.length})` : "ต้องตรวจสอบ", null,
+      todo.length
+        ? el("ul", { class: "adm-todo" }, todo.map((t) => el("li", {},
+            el("a", { href: t.href }, icon("alert"),
+              el("span", {}, el("strong", {}, t.title), el("small", {}, t.note)), icon("right")))))
+        : el("p", { class: "adm-todo-ok" }, "✓ ข้อมูลครบทุกรายการ")),
+    section("กิจกรรมล่าสุด", el("a", { href: "#/all", class: "adm-more-link" }, "ดูทั้งหมด"),
+      recent.length ? el("div", { class: "adm-cards adm-recent" }, recent.map(actCard)) : el("p", { class: "adm-empty" }, "ยังไม่มีกิจกรรม")),
+  ];
 }
 
 let search = "";   // คำค้นหากิจกรรม (จำไว้ตอนกลับมาหน้ารายการ)
@@ -596,7 +723,7 @@ const uploadImages = (a, files) => {
         const [act] = await restChange("activities", `id=eq.${a.id}`, { method: "PATCH", body: { cover_path: name } });
         Object.assign(a, act);
       }
-      render();
+      if (!currentForm()) render();   // ระหว่างอัปไปเปิดฟอร์มอื่นไว้ → ไม่วาดทับสิ่งที่กำลังพิมพ์
     }
   });
 };
@@ -830,6 +957,7 @@ function toast(msg, sticky = false, isError = false) {
 }
 
 function showLogin() {
+  formSnapshot = null;
   $("#dash-view").hidden = true;
   $("#login-view").hidden = false;
 }
@@ -838,6 +966,7 @@ async function showDashboard() {
   $("#login-view").hidden = true;
   $("#dash-view").hidden = false;
   $("#adm-user").textContent = session.email;
+  localStorage.setItem(OWNER_KEY, "1");   // เครื่องนี้เป็นของเจ้าของเว็บ → หน้าเว็บไม่นับยอด
   await reload();
 }
 
@@ -856,6 +985,8 @@ $("#login-form").addEventListener("submit", async (e) => {
 });
 
 $("#logout-btn").addEventListener("click", async () => {
+  if (busy && !confirm("ระบบกำลังทำงานอยู่ (เช่น อัปโหลดรูป)\nออกจากระบบตอนนี้งานจะไม่เสร็จ ออกเลยไหม?")) return;
+  if (!confirmLeave()) return;
   try {
     await fetch(`${URL_SUPABASE}/auth/v1/logout`, {
       method: "POST",
@@ -867,10 +998,19 @@ $("#logout-btn").addEventListener("click", async () => {
 });
 
 // เปลี่ยนเมนู / แท็บ → วาดหน้าใหม่ตาม hash
-window.addEventListener("hashchange", () => {
+window.addEventListener("hashchange", (e) => {
   if (!session) return;
+  // ยังไม่ได้บันทึกและเลือกอยู่ต่อ → คืน URL เดิม ไม่วาดหน้าใหม่ ข้อมูลในฟอร์มจึงอยู่ครบ
+  if (!confirmLeave()) return history.replaceState(null, "", e.oldURL);
   render();
   window.scrollTo(0, 0);
+});
+
+// ปิด / รีเฟรชหน้า ตอนฟอร์มยังไม่บันทึก หรือกำลังอัปโหลด / บันทึกอยู่ → ให้เบราว์เซอร์ถามก่อน
+window.addEventListener("beforeunload", (e) => {
+  if (!formDirty() && !(busy && loadState !== "loading")) return;
+  e.preventDefault();
+  e.returnValue = "";
 });
 
 // เริ่มต้น: มี session เดิม → เข้า dashboard เลย
