@@ -85,13 +85,58 @@ const rest = (table, query = "", opts = {}) =>
     headers: { Prefer: "return=representation", ...(opts.headers || {}) },
   });
 
-const objectPath = (name) =>
-  `/storage/v1/object/${encodeURIComponent(SUPABASE_BUCKET)}/${name.split("/").map(encodeURIComponent).join("/")}`;
+// แก้ / ลบแถวที่มีอยู่ → ต้องโดนอย่างน้อย 1 แถว
+// (ถ้า RLS ไม่อนุญาต Supabase จะตอบว่าสำเร็จแต่ได้ 0 แถว จึงต้องเช็กเอง)
+async function restChange(table, query, opts) {
+  const rows = await rest(table, query, opts);
+  if (!Array.isArray(rows) || !rows.length) {
+    throw new Error("ไม่มีข้อมูลถูกเปลี่ยน — บัญชีนี้อาจไม่มีสิทธิ์ หรือรายการถูกลบไปแล้ว ลองโหลดหน้าใหม่");
+  }
+  return rows;
+}
+
+const objectPath = (name, bucket = SUPABASE_BUCKET) =>
+  `/storage/v1/object/${encodeURIComponent(bucket)}/${name.split("/").map(encodeURIComponent).join("/")}`;
 
 const uploadFile = (name, blob) =>
   api(objectPath(name), { method: "POST", body: blob, raw: true, headers: { "Content-Type": blob.type, "x-upsert": "false" } });
 
-const deleteFile = (name) => api(objectPath(name), { method: "DELETE" });
+// path ในตาราง → { bucket, name } ของไฟล์ใน Storage
+// ชื่อไฟล์เฉยๆ = bucket หลัก / URL เต็มของ Supabase นี้ = bucket ตาม URL / เว็บอื่นหรือไฟล์ในเครื่อง = null
+function fileLocation(path) {
+  const p = String(path || "").trim();
+  const prefix = `${URL_SUPABASE}/storage/v1/object/public/`;
+  if (p.startsWith(prefix)) {
+    try {
+      const [bucket, ...rest] = p.slice(prefix.length).split(/[?#]/)[0].split("/").map(decodeURIComponent);
+      const name = rest.join("/");
+      return bucket && name ? { bucket, name } : null;
+    } catch { return null; }
+  }
+  if (!p || /^(https?:\/\/|\.{0,2}\/)/i.test(p)) return null;
+  return { bucket: SUPABASE_BUCKET, name: p };
+}
+
+// ใช้เทียบว่าเป็นไฟล์เดียวกัน แม้ในตารางจะเขียนคนละแบบ (ชื่อไฟล์ / URL เต็ม)
+const fileKey = (path) => {
+  const loc = fileLocation(path);
+  return loc ? `${loc.bucket}/${loc.name}` : path;
+};
+
+async function deleteFile(path) {
+  const loc = fileLocation(path);
+  if (loc) await api(objectPath(loc.name, loc.bucket), { method: "DELETE" });
+}
+
+// ลบไฟล์ที่ไม่มีใครใช้แล้ว → คืนข้อความเตือนถ้ามีไฟล์ที่ลบไม่ได้ (แถวในตารางถูกลบไปแล้ว จึงไม่ throw)
+async function deleteUnusedFiles(paths) {
+  let left = 0;
+  for (const p of paths) {
+    if (fileStillUsed(p)) continue;
+    try { await deleteFile(p); } catch (err) { left++; console.warn(err); }
+  }
+  return left ? `แต่ลบไฟล์ใน Storage ไม่ได้ ${left} ไฟล์ (ไฟล์ยังค้างอยู่ — ตรวจสิทธิ์ของ bucket)` : "";
+}
 
 /* ---------- ย่อรูปก่อนอัปโหลด ---------- */
 async function resizeImage(file) {
@@ -147,9 +192,10 @@ const imagesOf = (actId) => images.filter((i) => i.activities_id === actId);
 
 // ไฟล์นี้ยังถูกใช้ที่อื่นไหม (ปกกิจกรรม หรือแถวรูปอื่น) → ถ้ายังใช้ จะไม่ลบไฟล์ใน storage
 function fileStillUsed(path, { exceptImageId, exceptCoverOf } = {}) {
+  const key = fileKey(path);
   return (
-    activities.some((a) => a.cover_path === path && a.id !== exceptCoverOf) ||
-    images.some((i) => i.images_path === path && i.id !== exceptImageId)
+    activities.some((a) => fileKey(a.cover_path) === key && a.id !== exceptCoverOf) ||
+    images.some((i) => fileKey(i.images_path) === key && i.id !== exceptImageId)
   );
 }
 
@@ -419,8 +465,9 @@ async function run(label, fn) {
   document.body.classList.add("is-busy");
   toast(label + "…", true);
   try {
-    await fn();
-    toast(label + " เสร็จแล้ว ✓");
+    const warning = await fn();   // งานสำเร็จแต่มีเรื่องต้องแจ้ง → fn คืนข้อความ
+    if (warning) toast(`${label} เสร็จแล้ว ${warning}`, false, true);
+    else toast(label + " เสร็จแล้ว ✓");
   } catch (err) {
     console.error(err);
     toast(`ผิดพลาด: ${err.message}`, false, true);
@@ -448,7 +495,7 @@ const createActivity = (form) => run("เพิ่มกิจกรรม", asy
 });
 
 const saveActivity = (id, form) => run("บันทึกข้อมูล", async () => {
-  const [row] = await rest("activities", `id=eq.${id}`, { method: "PATCH", body: formValues(form) });
+  const [row] = await restChange("activities", `id=eq.${id}`, { method: "PATCH", body: formValues(form) });
   Object.assign(activities.find((a) => a.id === id), row);
   render();
 });
@@ -458,13 +505,14 @@ const deleteActivity = (a) => {
   if (!confirm(`ลบกิจกรรม “${a.title}” และรูปทั้งหมด ${imgs.length} รูป?\nย้อนกลับไม่ได้`)) return;
   return run("ลบกิจกรรม", async () => {
     // ลบแถวรูปก่อน (foreign key) แล้วค่อยลบกิจกรรม
-    if (imgs.length) await rest("activities_images", `activities_id=eq.${a.id}`, { method: "DELETE" });
-    await rest("activities", `id=eq.${a.id}`, { method: "DELETE" });
+    if (imgs.length) await restChange("activities_images", `activities_id=eq.${a.id}`, { method: "DELETE" });
+    await restChange("activities", `id=eq.${a.id}`, { method: "DELETE" });
     const files = new Set([a.cover_path, ...imgs.map((i) => i.images_path)].filter(Boolean));
     activities = activities.filter((x) => x.id !== a.id);
     images = images.filter((i) => i.activities_id !== a.id);
-    for (const f of files) if (!fileStillUsed(f)) await deleteFile(f).catch((e) => console.warn(e));
+    const warning = await deleteUnusedFiles(files);
     go(catHref(typeKey(a)));
+    return warning;
   });
 };
 
@@ -490,7 +538,7 @@ const uploadImages = (a, files) => {
       }
       // ยังไม่มีปก → ใช้รูปแรกที่อัปเป็นปก
       if (!a.cover_path) {
-        const [act] = await rest("activities", `id=eq.${a.id}`, { method: "PATCH", body: { cover_path: name } });
+        const [act] = await restChange("activities", `id=eq.${a.id}`, { method: "PATCH", body: { cover_path: name } });
         Object.assign(a, act);
       }
       render();
@@ -499,12 +547,26 @@ const uploadImages = (a, files) => {
 };
 
 const deleteImage = (img) => {
-  if (!confirm(`ลบรูป ${img.images_path}?`)) return;
+  const a = activities.find((x) => x.id === img.activities_id);
+  const others = imagesOf(img.activities_id).filter((i) => i.id !== img.id);
+  // เป็นรูปปก (และไม่มีแถวอื่นในกิจกรรมนี้ที่ใช้ไฟล์เดียวกัน) → ต้องเปลี่ยนปกด้วย
+  const losesCover = a?.cover_path === img.images_path && !others.some((i) => i.images_path === img.images_path);
+  const nextCover = others[0]?.images_path || null;
+  const note = !losesCover ? "" : nextCover
+    ? "\nรูปนี้เป็นรูปปก ระบบจะใช้รูปถัดไปเป็นปกแทน"
+    : "\nรูปนี้เป็นรูปปก กิจกรรมนี้จะไม่มีรูปปก";
+  if (!confirm(`ลบรูป ${img.images_path}?${note}`)) return;
   return run("ลบรูป", async () => {
-    await rest("activities_images", `id=eq.${img.id}`, { method: "DELETE" });
+    // เปลี่ยนปกให้สำเร็จก่อน แล้วค่อยลบรูป
+    if (losesCover) {
+      const [row] = await restChange("activities", `id=eq.${a.id}`, { method: "PATCH", body: { cover_path: nextCover } });
+      Object.assign(a, row);
+      render();
+    }
+    await restChange("activities_images", `id=eq.${img.id}`, { method: "DELETE" });
     images = images.filter((i) => i.id !== img.id);
-    if (!fileStillUsed(img.images_path)) await deleteFile(img.images_path);
     render();
+    return deleteUnusedFiles([img.images_path]);
   });
 };
 
@@ -514,7 +576,7 @@ const moveImage = (actId, idx, dir) => run("เรียงรูป", async () 
   // ให้เลขลำดับเป็น 1..n ใหม่ แล้วบันทึกเฉพาะแถวที่เปลี่ยน
   const changed = imgs.map((img, i) => ({ img, order: i + 1 })).filter(({ img, order }) => img.sort_order !== order);
   await Promise.all(changed.map(({ img, order }) =>
-    rest("activities_images", `id=eq.${img.id}`, { method: "PATCH", body: { sort_order: order } })
+    restChange("activities_images", `id=eq.${img.id}`, { method: "PATCH", body: { sort_order: order } })
       .then(() => (img.sort_order = order))
   ));
   images.sort((x, y) => (x.sort_order - y.sort_order) || (x.id - y.id));
@@ -522,7 +584,7 @@ const moveImage = (actId, idx, dir) => run("เรียงรูป", async () 
 });
 
 const setCover = (a, path) => run("ตั้งรูปปก", async () => {
-  const [row] = await rest("activities", `id=eq.${a.id}`, { method: "PATCH", body: { cover_path: path } });
+  const [row] = await restChange("activities", `id=eq.${a.id}`, { method: "PATCH", body: { cover_path: path } });
   Object.assign(a, row);
   render();
 });
