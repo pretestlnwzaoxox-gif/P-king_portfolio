@@ -16,35 +16,36 @@
 
     <!-- ===== Login ===== -->
     <section id="login-view" class="adm-login" hidden>
-        <form id="login-form" class="adm-card">
-            <h1 class="adm-title">Admin</h1>
+        <form id="login-form" class="adm-login-card">
+            <p class="adm-brand">ADMIN</p>
+            <h1>เข้าสู่ระบบ</h1>
             <label>อีเมล <input type="email" name="email" autocomplete="username" required></label>
             <label>รหัสผ่าน <input type="password" name="password" autocomplete="current-password" required></label>
-            <button type="submit" class="btn btn-red">เข้าสู่ระบบ</button>
+            <button type="submit" class="adm-btn is-primary">เข้าสู่ระบบ</button>
             <p class="adm-error" id="login-error" role="alert"></p>
         </form>
     </section>
 
     <!-- ===== Dashboard ===== -->
     <div id="dash-view" class="adm-shell" hidden>
-        <header class="adm-bar">
-            <strong class="adm-brand">ADMIN</strong>
-            <span class="adm-user" id="adm-user"></span>
-            <a href="index.html#activities" class="adm-link" target="_blank" rel="noopener">ดูหน้าเว็บ ↗</a>
-            <button type="button" class="adm-bar-btn" id="logout-btn">ออกจากระบบ</button>
-        </header>
-
-        <!-- เมนูซ้าย: หมวดหมู่ -->
+        <!-- เมนูซ้าย (มือถือ: แถบบน) -->
         <aside class="adm-side">
-            <a href="#/new" id="new-btn" class="btn btn-red adm-new-btn">＋ เพิ่มกิจกรรม</a>
-            <p class="adm-side-label">หมวดหมู่</p>
-            <nav id="cat-nav" class="adm-cats" aria-label="หมวดหมู่"></nav>
-            <p class="adm-side-label adm-side-label-2">เนื้อหาอื่น</p>
-            <nav id="content-nav" class="adm-cats" aria-label="เนื้อหาอื่น"></nav>
+            <p class="adm-brand">ADMIN</p>
+            <div class="adm-menu">
+                <p class="adm-side-label">กิจกรรม</p>
+                <nav id="cat-nav" class="adm-cats" aria-label="หมวดกิจกรรม"></nav>
+                <p class="adm-side-label">วิดีโอ</p>
+                <nav id="content-nav" class="adm-cats" aria-label="วิดีโอ"></nav>
+            </div>
+            <div class="adm-account">
+                <span class="adm-user" id="adm-user"></span>
+                <a href="index.html" target="_blank" rel="noopener">ดูหน้าเว็บ ↗</a>
+                <button type="button" id="logout-btn">ออกจากระบบ</button>
+            </div>
         </aside>
 
         <!-- เนื้อหา: เปลี่ยนตามเมนูที่เลือก -->
-        <main id="adm-content" class="adm-content" aria-live="polite"></main>
+        <main id="adm-content" class="adm-content"></main>
     </div>
 
     <!-- รายชื่อหมวดให้เลือกตอนพิมพ์ช่อง "หมวด" -->
