@@ -98,3 +98,52 @@ async function loadSupabaseActivities(site = SITE) {
     console.warn(err);
   }
 }
+
+/* ---------- วิดีโอ (ตาราง videos — สร้างด้วย supabase/videos.sql) ---------- */
+// แถวในตาราง → รูปแบบเดียวกับ SITE.videos ใน data.js (กรอกภาษาเดียว → ใช้แทนกันทั้งสองภาษา)
+async function sbLoadVideos() {
+  const rows = await sbSelect("videos", "select=*&order=sort_order.asc,id.asc");
+  const both = (th, en) => ({ th: th || en || "", en: en || th || "" });
+  return rows.map((r) => ({
+    id: r.id,
+    title: both(r.title_th, r.title_en),
+    description: both(r.description_th, r.description_en),
+    platform: r.platform || "",
+    cover: sbUrl(r.cover_path),
+    url: r.url || "",
+  }));
+}
+
+// ได้ข้อมูล (แม้ว่าง) → ใช้ข้อมูลจาก Supabase / โหลดไม่ได้ → ใช้ videos ใน data.js ตามเดิม
+async function loadSupabaseVideos(site = SITE) {
+  try {
+    site.videos = await sbLoadVideos();
+  } catch (err) {
+    console.warn(err);
+  }
+}
+
+/* =========================================================
+   Video — แปลงลิงก์คลิปเป็นลิงก์สำหรับฝัง (รองรับ Instagram, TikTok)
+   Instagram: https://www.instagram.com/reel/<code>/  หรือ /p/<code>/
+   TikTok:    https://www.tiktok.com/@<user>/video/<ตัวเลข>
+   ลิงก์สั้น (vt.tiktok.com / vm.tiktok.com) ใช้ไม่ได้ ต้องเปิดในเบราว์เซอร์แล้วคัดลอกลิงก์เต็ม
+   ========================================================= */
+function videoEmbed(url) {
+  let u;
+  try { u = new URL(url); } catch { return null; }
+  const host = u.hostname.replace(/^www\./, "");
+
+  if (host === "instagram.com") {
+    const m = /^\/(?:[\w.]+\/)?(reels?|p|tv)\/([\w-]+)/.exec(u.pathname);
+    if (!m) return null;
+    const kind = m[1] === "p" || m[1] === "tv" ? "p" : "reel";
+    return { platform: "Instagram", kind: "instagram", src: `https://www.instagram.com/${kind}/${m[2]}/embed/` };
+  }
+  if (host === "tiktok.com" || host.endsWith(".tiktok.com")) {
+    const m = /\/video\/(\d+)/.exec(u.pathname);
+    if (!m) return null;
+    return { platform: "TikTok", kind: "tiktok", src: `https://www.tiktok.com/player/v1/${m[1]}?autoplay=1&music_info=0&rel=0` };
+  }
+  return null;
+}

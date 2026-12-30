@@ -5,7 +5,7 @@
 -- ก่อนรัน:
 --   1. Authentication → Users → Add user → สร้าง email + password ของ admin
 --   2. Authentication → Sign In / Providers → ปิด "Allow new users to sign up"
---   3. คัดลอก User UID ของ admin มาแทน <OWNER_UUID> ทุกจุดด้านล่าง (5 จุด)
+--   3. คัดลอก User UID ของ admin มาแทน <OWNER_UUID> ทุกจุดด้านล่าง (6 จุด)
 --
 -- policy "Public read" เดิม (anon อ่านได้) ไม่ถูกแตะ เว็บหลักทำงานเหมือนเดิม
 -- =========================================================
