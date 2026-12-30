@@ -24,7 +24,7 @@ grant select on public.site_visits to authenticated;
 drop policy if exists "Admin read visits" on public.site_visits;
 create policy "Admin read visits" on public.site_visits
   for select to authenticated
-  using (auth.uid() = '<OWNER_UUID>'::uuid);
+  using (auth.uid() = '<9f99d9d3-7bd0-4e51-ad9f-aedd2a1a9350>'::uuid);
 
 -- เว็บเรียกฟังก์ชันนี้ตอนมีคนเปิดหน้า: บวกยอดของวันนี้อย่างเดียว
 create or replace function public.track_visit(new_visitor boolean default false)
