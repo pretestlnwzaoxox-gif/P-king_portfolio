@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://dsvvmduwxnfrpvowxslw.supabase.co; font-src 'self' data:; connect-src 'self' https://dsvvmduwxnfrpvowxslw.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'">
     <meta name="referrer" content="no-referrer">
-    <title>Admin — จัดการรูปกิจกรรม</title>
+    <title>Admin — จัดการกิจกรรมและวิดีโอ</title>
     <link rel="stylesheet" href="../css/fonts.css">
     <link rel="stylesheet" href="../css/base.css">
     <link rel="stylesheet" href="../css/admin.css">
@@ -36,9 +36,11 @@
 
         <!-- เมนูซ้าย: หมวดหมู่ -->
         <aside class="adm-side">
-            <a href="#/new" class="btn btn-red adm-new-btn">＋ เพิ่มกิจกรรม</a>
+            <a href="#/new" id="new-btn" class="btn btn-red adm-new-btn">＋ เพิ่มกิจกรรม</a>
             <p class="adm-side-label">หมวดหมู่</p>
             <nav id="cat-nav" class="adm-cats" aria-label="หมวดหมู่"></nav>
+            <p class="adm-side-label adm-side-label-2">เนื้อหาอื่น</p>
+            <nav id="content-nav" class="adm-cats" aria-label="เนื้อหาอื่น"></nav>
         </aside>
 
         <!-- เนื้อหา: เปลี่ยนตามเมนูที่เลือก -->
@@ -47,6 +49,13 @@
 
     <!-- รายชื่อหมวดให้เลือกตอนพิมพ์ช่อง "หมวด" -->
     <datalist id="type-options"></datalist>
+    <!-- ตัวเลือกช่อง "แพลตฟอร์ม" ของวิดีโอ -->
+    <datalist id="platform-options">
+        <option value="Instagram"></option>
+        <option value="TikTok"></option>
+        <option value="YouTube"></option>
+        <option value="Facebook"></option>
+    </datalist>
 
     <div class="adm-toast" id="toast" role="status" hidden></div>
 

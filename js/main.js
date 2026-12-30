@@ -128,9 +128,46 @@ function renderHome() {
     .join("");
   drawAlbums();
 
-  // Videos — ลิงก์คลิป IG / TikTok → กดแล้วเล่นในหน้าเว็บ (video modal)
-  //          ลิงก์อื่น (เช่นหน้าโปรไฟล์, YouTube) → การ์ดลิงก์ออกไปเหมือนเดิม
-  $("#video-grid").innerHTML = SITE.videos
+  renderVideos();
+  renderActivities();
+
+  // Socials
+  $("#social-grid").innerHTML = SITE.socials
+    .map((s) => ({ ...s, url: safeUrl(s.url) }))
+    .filter((s) => s.url)
+    .map(
+      (s) => `<a class="social-card" href="${esc(s.url)}" ${s.url.startsWith("mailto:") ? "" : 'target="_blank" rel="noopener"'}>
+        <span class="social-icon">${ICONS[s.name] || ""}</span>
+        <span class="social-text"><strong>${esc(s.name)}</strong><span>${esc(tr(s.handle))}</span></span>
+        <span class="social-arrow">→</span>
+      </a>`
+    )
+    .join("");
+}
+
+/* =========================================================
+   Videos — ข้อมูลจากตาราง videos ใน Supabase (supabase.js)
+   ลิงก์คลิป IG / TikTok → กดแล้วเล่นในหน้าเว็บ (video modal)
+   ลิงก์อื่น (เช่นหน้าโปรไฟล์, YouTube) → การ์ดลิงก์ออกไปเหมือนเดิม
+   vidState: "loading" = แสดงกรอบว่างระหว่างรอ, "ready" = แสดงข้อมูลจริง
+   ========================================================= */
+let vidState = "loading";
+
+function renderVideos() {
+  const grid = $("#video-grid");
+  grid.setAttribute("aria-busy", vidState === "loading");
+
+  if (vidState === "loading") {
+    grid.innerHTML = '<div class="video-card" aria-hidden="true"><div class="video-cover"></div></div>'.repeat(4);
+    return;
+  }
+
+  // ไม่มีวิดีโอเลย → ซ่อนทั้งส่วนและเมนู
+  const empty = !SITE.videos.length;
+  $("#videos").hidden = empty;
+  document.querySelectorAll('a[href$="#videos"]').forEach((a) => ((a.closest("li") || a).hidden = empty));
+
+  grid.innerHTML = SITE.videos
     .map((v, i) => ({ ...v, i, url: safeUrl(v.url) }))
     .filter((v) => v.url)
     .map((v) => {
@@ -169,46 +206,6 @@ function renderHome() {
       </a>`;
     })
     .join("");
-
-  renderActivities();
-
-  // Socials
-  $("#social-grid").innerHTML = SITE.socials
-    .map((s) => ({ ...s, url: safeUrl(s.url) }))
-    .filter((s) => s.url)
-    .map(
-      (s) => `<a class="social-card" href="${esc(s.url)}" ${s.url.startsWith("mailto:") ? "" : 'target="_blank" rel="noopener"'}>
-        <span class="social-icon">${ICONS[s.name] || ""}</span>
-        <span class="social-text"><strong>${esc(s.name)}</strong><span>${esc(tr(s.handle))}</span></span>
-        <span class="social-arrow">→</span>
-      </a>`
-    )
-    .join("");
-}
-
-/* =========================================================
-   Video — แปลงลิงก์คลิปเป็นลิงก์สำหรับฝัง (รองรับ Instagram, TikTok)
-   Instagram: https://www.instagram.com/reel/<code>/  หรือ /p/<code>/
-   TikTok:    https://www.tiktok.com/@<user>/video/<ตัวเลข>
-   ลิงก์สั้น (vt.tiktok.com / vm.tiktok.com) ใช้ไม่ได้ ต้องเปิดในเบราว์เซอร์แล้วคัดลอกลิงก์เต็ม
-   ========================================================= */
-function videoEmbed(url) {
-  let u;
-  try { u = new URL(url); } catch { return null; }
-  const host = u.hostname.replace(/^www\./, "");
-
-  if (host === "instagram.com") {
-    const m = /^\/(?:[\w.]+\/)?(reels?|p|tv)\/([\w-]+)/.exec(u.pathname);
-    if (!m) return null;
-    const kind = m[1] === "p" || m[1] === "tv" ? "p" : "reel";
-    return { platform: "Instagram", kind: "instagram", src: `https://www.instagram.com/${kind}/${m[2]}/embed/` };
-  }
-  if (host === "tiktok.com" || host.endsWith(".tiktok.com")) {
-    const m = /\/video\/(\d+)/.exec(u.pathname);
-    if (!m) return null;
-    return { platform: "TikTok", kind: "tiktok", src: `https://www.tiktok.com/player/v1/${m[1]}?autoplay=1&music_info=0&rel=0` };
-  }
-  return null;
 }
 
 // กดการ์ดคลิป → เปิด modal แล้วฝังคลิป / ปิด modal → ลบ iframe (คลิปหยุดเล่นทันที)
@@ -792,4 +789,10 @@ if ($("#album-photos")) {
   };
   if (typeof loadSupabaseActivities === "function") loadSupabaseActivities().finally(done);
   else done();
+  const videosDone = () => {
+    vidState = "ready";
+    renderVideos();
+  };
+  if (typeof loadSupabaseVideos === "function") loadSupabaseVideos().finally(videosDone);
+  else videosDone();
 }

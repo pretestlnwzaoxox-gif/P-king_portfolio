@@ -1,5 +1,5 @@
 /* =========================================================
-   admin.js — หน้า admin: login แล้วเพิ่ม / ลบ / เรียงรูปของกิจกรรม
+   admin.js — หน้า admin: login แล้วจัดการกิจกรรม (รูป) และวิดีโอ
    ใช้ REST API ของ Supabase ตรงด้วย fetch (ไม่มี library)
    ค่าคงที่ URL_SUPABASE / ANNON_API_KEY / SUPABASE_BUCKET / sbUrl() มาจาก js/supabase.js
 
@@ -168,6 +168,19 @@ function newFileName() {
 /* ---------- State ---------- */
 let activities = [];   // แถวจากตาราง activities
 let images = [];       // แถวจากตาราง activities_images
+let videos = [];       // แถวจากตาราง videos
+let videosError = "";  // โหลดตาราง videos ไม่ได้ (เช่นยังไม่ได้รัน supabase/videos.sql) → ส่วนกิจกรรมยังใช้ได้
+
+async function loadVideos() {
+  try {
+    videos = await rest("videos", "select=*&order=sort_order.asc,id.asc");
+    videosError = "";
+  } catch (err) {
+    console.warn(err);
+    videos = [];
+    videosError = err.message;
+  }
+}
 
 async function loadAll() {
   loadState = "loading";
@@ -176,6 +189,7 @@ async function loadAll() {
     [activities, images] = await Promise.all([
       rest("activities", "select=*&order=sort_order.asc,activity_date.desc"),
       rest("activities_images", "select=*&order=sort_order.asc,id.asc"),
+      loadVideos(),
     ]);
     loadState = "ready";
   } catch (err) {
@@ -190,12 +204,13 @@ const reload = () => run("โหลดข้อมูล", loadAll);
 
 const imagesOf = (actId) => images.filter((i) => i.activities_id === actId);
 
-// ไฟล์นี้ยังถูกใช้ที่อื่นไหม (ปกกิจกรรม หรือแถวรูปอื่น) → ถ้ายังใช้ จะไม่ลบไฟล์ใน storage
+// ไฟล์นี้ยังถูกใช้ที่อื่นไหม (ปกกิจกรรม แถวรูปอื่น หรือปกวิดีโอ) → ถ้ายังใช้ จะไม่ลบไฟล์ใน storage
 function fileStillUsed(path, { exceptImageId, exceptCoverOf } = {}) {
   const key = fileKey(path);
   return (
     activities.some((a) => fileKey(a.cover_path) === key && a.id !== exceptCoverOf) ||
-    images.some((i) => fileKey(i.images_path) === key && i.id !== exceptImageId)
+    images.some((i) => fileKey(i.images_path) === key && i.id !== exceptImageId) ||
+    videos.some((v) => fileKey(v.cover_path) === key)
   );
 }
 
@@ -203,7 +218,10 @@ function fileStillUsed(path, { exceptImageId, exceptCoverOf } = {}) {
    #/                 กิจกรรมทั้งหมด
    #/cat/<type>       กิจกรรมในหมวด (#/cat/_none = ไม่มีหมวด)
    #/new[/<type>]     ฟอร์มเพิ่มกิจกรรม (ใส่หมวดให้ล่วงหน้าได้)
-   #/act/<id>[/info]  กิจกรรม: แท็บรูป / แท็บข้อมูล */
+   #/act/<id>[/info]  กิจกรรม: แท็บรูป / แท็บข้อมูล
+   #/videos           วิดีโอทั้งหมด
+   #/video/new        ฟอร์มเพิ่มวิดีโอ
+   #/video/<id>       แก้วิดีโอ */
 const NO_TYPE = "_none";
 // ไปยัง route ที่กำหนด (ถ้าอยู่ที่ route นั้นแล้ว hashchange ไม่ยิง → วาดใหม่เอง)
 const go = (hash) => (location.hash === hash ? render() : (location.hash = hash));
@@ -216,6 +234,8 @@ function parseRoute() {
   });
   if (view === "new") return { view: "new", type: arg === NO_TYPE ? "" : arg };
   if (view === "act" && arg) return { view: "act", id: Number(arg), tab: sub === "info" ? "info" : "photos" };
+  if (view === "videos") return { view: "videos" };
+  if (view === "video" && arg) return { view: "video", id: arg === "new" ? null : Number(arg) };
   if (view === "cat" && arg) return { view: "cat", type: arg };
   return { view: "cat", type: "" };
 }
@@ -273,7 +293,9 @@ function render() {
   else if (route.view === "act") {
     const a = activities.find((x) => x.id === route.id);
     view = a ? renderActivity(a, route.tab) : renderMissing(route.id);
-  } else view = renderCategory(route.type);
+  } else if (route.view === "videos") view = renderVideoList();
+  else if (route.view === "video") view = renderVideoPage(route.id);
+  else view = renderCategory(route.type);
   $("#adm-content").replaceChildren(...view.filter(Boolean));
 }
 
@@ -295,6 +317,16 @@ function renderNav(route) {
     ...categories().map((c) => item(c.type, c.label, c.label !== c.type ? c.type : null, actsOfType(c.type).length)),
     ...(untyped ? [item(NO_TYPE, "ไม่มีหมวด", null, untyped)] : [])
   );
+
+  const onVideos = route.view === "videos" || route.view === "video";
+  $("#content-nav").replaceChildren(
+    el("a", { href: "#/videos", class: "adm-cat" + (onVideos ? " is-active" : ""), "aria-current": onVideos ? "page" : null },
+      el("span", {}, "วิดีโอ"), el("b", {}, videosError ? "!" : String(videos.length))));
+
+  // ปุ่มเพิ่ม: เปลี่ยนตามส่วนที่เปิดอยู่
+  const newBtn = $("#new-btn");
+  newBtn.href = onVideos ? "#/video/new" : "#/new";
+  newBtn.textContent = onVideos ? "＋ เพิ่มวิดีโอ" : "＋ เพิ่มกิจกรรม";
 }
 
 function renderTypeOptions() {
@@ -586,6 +618,198 @@ const moveImage = (actId, idx, dir) => run("เรียงรูป", async () 
 const setCover = (a, path) => run("ตั้งรูปปก", async () => {
   const [row] = await restChange("activities", `id=eq.${a.id}`, { method: "PATCH", body: { cover_path: path } });
   Object.assign(a, row);
+  render();
+});
+
+/* ---------- วิดีโอ ---------- */
+// ตรวจลิงก์: videoEmbed() มาจาก js/supabase.js (ตัวเดียวกับที่หน้าเว็บใช้)
+function checkVideoUrl(raw) {
+  const url = String(raw || "").trim();
+  if (!url) return { ok: false, level: "", msg: "" };
+  let u;
+  try { u = new URL(url); } catch { u = null; }
+  if (!u || u.protocol !== "https:") return { ok: false, level: "bad", msg: "✗ ลิงก์ต้องขึ้นต้นด้วย https://" };
+  const host = u.hostname.replace(/^www\./, "");
+  const isOf = (d) => host === d || host.endsWith("." + d);
+  const platform = isOf("instagram.com") ? "Instagram" : isOf("tiktok.com") ? "TikTok"
+    : isOf("youtube.com") || host === "youtu.be" ? "YouTube" : isOf("facebook.com") || host === "fb.watch" ? "Facebook" : "";
+  if (videoEmbed(url)) return { ok: true, plays: true, platform, level: "ok", msg: `✓ เล่นในหน้าเว็บได้ (${platform})` };
+  const hint = platform === "TikTok" ? "เปิดลิงก์ในเบราว์เซอร์ แล้วคัดลอกลิงก์เต็มที่มี /video/ตัวเลข"
+    : platform === "Instagram" ? "ใช้ลิงก์ของรีลหรือโพสต์ (/reel/... หรือ /p/...)"
+    : "เล่นในเว็บได้เฉพาะ Instagram และ TikTok";
+  return { ok: true, plays: false, platform, level: "warn", msg: `⚠ บันทึกได้ แต่กดแล้วจะเปิดไปเว็บต้นทาง — ${hint}` };
+}
+
+const videoTitle = (v) => v.title_th || v.title_en || "(ไม่มีชื่อ)";
+
+function renderVideosError() {
+  const missing = videosError.includes("→ 404");
+  return [head("เนื้อหาอื่น", "วิดีโอ"), el("div", { class: "adm-empty-box" },
+    el("p", {}, missing
+      ? "ยังไม่มีตาราง videos — รันไฟล์ supabase/videos.sql ใน Supabase → SQL Editor ก่อน แล้วกดลองใหม่"
+      : `โหลดวิดีโอไม่สำเร็จ: ${videosError}`),
+    el("button", { type: "button", class: "btn btn-red", onclick: reload }, "ลองใหม่"))];
+}
+
+function renderVideoList() {
+  if (videosError) return renderVideosError();
+  const top = head("เนื้อหาอื่น", "วิดีโอ", [stat(videos.length, "วิดีโอ")]);
+  if (!videos.length) {
+    return [top, el("div", { class: "adm-empty-box" },
+      el("p", {}, "ยังไม่มีวิดีโอ — ส่วนวิดีโอบนเว็บจะถูกซ่อนไว้จนกว่าจะเพิ่ม"),
+      el("a", { href: "#/video/new", class: "btn btn-red" }, "＋ เพิ่มวิดีโอ"))];
+  }
+  return [top,
+    el("p", { class: "adm-hint" }, "ลำดับในหน้านี้ = ลำดับที่แสดงบนเว็บ"),
+    el("ul", { class: "adm-videos" }, videos.map((v, idx) => {
+      const plays = checkVideoUrl(v.url).plays;
+      return el("li", { class: "adm-video" },
+        el("a", { href: `#/video/${v.id}` },
+          el("div", { class: "adm-act-thumb" },
+            v.cover_path ? el("img", { src: sbUrl(v.cover_path), alt: "", loading: "lazy" }) : "ยังไม่มีรูปปก",
+            el("span", { class: "adm-badge" + (plays ? " is-play" : "") }, plays ? "เล่นในเว็บ" : "เปิดเว็บต้นทาง")),
+          el("div", { class: "adm-act-body" }, el("strong", {}, videoTitle(v)), el("span", {}, v.platform || "ไม่ระบุแพลตฟอร์ม"))),
+        el("div", { class: "adm-photo-btns" },
+          el("button", { type: "button", title: "เลื่อนไปก่อน", "aria-label": "เลื่อนไปก่อน", disabled: idx === 0, onclick: () => moveVideo(idx, -1) }, "←"),
+          el("button", { type: "button", title: "เลื่อนไปหลัง", "aria-label": "เลื่อนไปหลัง", disabled: idx === videos.length - 1, onclick: () => moveVideo(idx, 1) }, "→"),
+          el("button", { type: "button", onclick: () => go(`#/video/${v.id}`) }, "แก้ไข"),
+          el("button", { type: "button", class: "adm-danger", onclick: () => deleteVideo(v) }, "ลบ")));
+    }))];
+}
+
+function renderVideoPage(id) {
+  if (videosError) return renderVideosError();
+  const v = id === null ? {} : videos.find((x) => x.id === id);
+  if (!v) {
+    return [el("div", { class: "adm-empty-box" },
+      el("p", {}, `ไม่พบวิดีโอ #${id} (อาจถูกลบไปแล้ว)`),
+      el("a", { href: "#/videos", class: "btn btn-red" }, "กลับไปหน้าวิดีโอ"))];
+  }
+  const isNew = id === null;
+
+  const status = el("p", { class: "adm-url-status", role: "status" });
+  const showStatus = (value) => {
+    const c = checkVideoUrl(value);
+    status.textContent = c.msg;
+    status.className = "adm-url-status" + (c.level ? ` is-${c.level}` : "");
+  };
+  showStatus(v.url);
+
+  const preview = el("img", { class: "adm-cover-preview", alt: "ตัวอย่างรูปปก", hidden: !v.cover_path, src: v.cover_path ? sbUrl(v.cover_path) : null });
+  let blobUrl = "";
+  const refreshPreview = () => {
+    if (blobUrl) URL.revokeObjectURL(blobUrl);
+    const file = coverInput.files[0];
+    blobUrl = file ? URL.createObjectURL(file) : "";
+    const src = blobUrl || (v.cover_path && !removeCover?.checked ? sbUrl(v.cover_path) : "");
+    preview.hidden = !src;
+    if (src) preview.src = src;
+  };
+  const coverInput = el("input", { type: "file", name: "cover", accept: "image/*",
+    onchange: () => { if (removeCover && coverInput.files.length) removeCover.checked = false; refreshPreview(); } });
+  const removeCover = v.cover_path
+    ? el("input", { type: "checkbox", name: "remove_cover", onchange: () => { if (removeCover.checked) coverInput.value = ""; refreshPreview(); } })
+    : null;
+
+  const form = el("form", { class: "adm-form", onsubmit: (e) => { e.preventDefault(); saveVideo(isNew ? null : v, form); } },
+    el("fieldset", {},
+      el("legend", {}, "ลิงก์"),
+      el("label", {}, "ลิงก์คลิป", el("input", { type: "url", name: "url", value: v.url || "", required: true,
+        placeholder: "https://www.instagram.com/reel/...", oninput: (e) => showStatus(e.target.value) })),
+      status,
+      el("label", {}, "แพลตฟอร์ม",
+        el("input", { name: "platform", value: v.platform || "", list: "platform-options" }),
+        el("small", {}, "เว้นว่างได้ ระบบจะใส่ให้ตามลิงก์"))),
+    el("fieldset", {},
+      el("legend", {}, "ภาษาไทย"),
+      el("label", {}, "ชื่อ", el("input", { name: "title_th", value: v.title_th || "", required: true })),
+      el("label", {}, "คำอธิบาย", el("textarea", { name: "description_th", rows: 2 }, v.description_th || ""))),
+    el("fieldset", {},
+      el("legend", {}, "ภาษาอังกฤษ"),
+      el("label", {}, "ชื่อ", el("input", { name: "title_en", value: v.title_en || "" }),
+        el("small", {}, "เว้นว่างได้ เว็บจะใช้ภาษาไทยแทน")),
+      el("label", {}, "คำอธิบาย", el("textarea", { name: "description_en", rows: 2 }, v.description_en || ""))),
+    el("fieldset", {},
+      el("legend", {}, "รูปปก"),
+      el("div", { class: "adm-cover-edit" }, preview,
+        el("div", {},
+          el("label", {}, v.cover_path ? "เปลี่ยนรูปปก" : "เลือกรูปปก", coverInput,
+            el("small", {}, `แนะนำแนวตั้ง 9:16 · ระบบย่อรูปให้อัตโนมัติ (ด้านยาวไม่เกิน ${MAX_SIDE}px)`)),
+          removeCover ? el("label", { class: "adm-check" }, removeCover, "เอารูปปกออก") : null))),
+    el("div", { class: "adm-actions" },
+      el("button", { type: "submit", class: "btn btn-red" }, isNew ? "เพิ่มวิดีโอ" : "บันทึกวิดีโอ"),
+      el("a", { href: "#/videos", class: "btn btn-outline" }, "ยกเลิก")));
+
+  return [
+    el("a", { href: "#/videos", class: "adm-back" }, "← วิดีโอ"),
+    head(isNew ? "วิดีโอใหม่" : `วิดีโอ #${v.id}`, isNew ? "เพิ่มวิดีโอ" : videoTitle(v)),
+    el("div", { class: "adm-panel" }, form),
+    isNew ? null : el("div", { class: "adm-danger-zone" },
+      el("p", {}, "ลบวิดีโอนี้ออกจากเว็บ (คลิปต้นฉบับใน IG / TikTok ไม่ถูกลบ)"),
+      el("button", { type: "button", class: "btn btn-outline adm-danger", onclick: () => deleteVideo(v) }, "ลบวิดีโอ")),
+  ];
+}
+
+// v = null → เพิ่มใหม่
+const saveVideo = (v, form) => run(v ? "บันทึกวิดีโอ" : "เพิ่มวิดีโอ", async () => {
+  const f = Object.fromEntries(new FormData(form));
+  const check = checkVideoUrl(f.url);
+  if (!check.ok) throw new Error(check.msg || "กรุณาใส่ลิงก์คลิป");
+  const body = {
+    url: f.url.trim(),
+    platform: f.platform.trim() || check.platform || "",
+    title_th: f.title_th.trim(),
+    title_en: f.title_en.trim(),
+    description_th: f.description_th.trim(),
+    description_en: f.description_en.trim(),
+  };
+  const oldCover = v?.cover_path || null;
+  let newCover = null;
+  if (f.cover?.size) {
+    const blob = await resizeImage(f.cover);
+    newCover = newFileName();
+    await uploadFile(newCover, blob);
+    body.cover_path = newCover;
+  } else if (f.remove_cover) body.cover_path = null;
+
+  try {
+    if (v) {
+      const [row] = await restChange("videos", `id=eq.${v.id}`, { method: "PATCH", body });
+      Object.assign(v, row);
+    } else {
+      body.sort_order = Math.max(0, ...videos.map((x) => x.sort_order || 0)) + 1;   // ต่อท้าย
+      const [row] = await rest("videos", "", { method: "POST", body });
+      videos.push(row);
+    }
+  } catch (err) {
+    if (newCover) await deleteFile(newCover).catch(() => {});   // บันทึกแถวไม่ได้ → ลบไฟล์ที่เพิ่งอัป ไม่ให้ค้าง
+    throw err;
+  }
+  go("#/videos");
+  // เปลี่ยน / เอาปกออก → ลบไฟล์ปกเดิมถ้าไม่มีใครใช้แล้ว
+  if (oldCover && "cover_path" in body) return deleteUnusedFiles([oldCover]);
+});
+
+const deleteVideo = (v) => {
+  if (!confirm(`ลบวิดีโอ “${videoTitle(v)}”?\nย้อนกลับไม่ได้`)) return;
+  return run("ลบวิดีโอ", async () => {
+    await restChange("videos", `id=eq.${v.id}`, { method: "DELETE" });
+    videos = videos.filter((x) => x.id !== v.id);
+    go("#/videos");
+    if (v.cover_path) return deleteUnusedFiles([v.cover_path]);
+  });
+};
+
+const moveVideo = (idx, dir) => run("เรียงวิดีโอ", async () => {
+  const list = [...videos];
+  [list[idx], list[idx + dir]] = [list[idx + dir], list[idx]];
+  // ให้เลขลำดับเป็น 1..n ใหม่ แล้วบันทึกเฉพาะแถวที่เปลี่ยน
+  const changed = list.map((v, i) => ({ v, order: i + 1 })).filter(({ v, order }) => v.sort_order !== order);
+  await Promise.all(changed.map(({ v, order }) =>
+    restChange("videos", `id=eq.${v.id}`, { method: "PATCH", body: { sort_order: order } })
+      .then(() => (v.sort_order = order))
+  ));
+  videos.sort((x, y) => (x.sort_order - y.sort_order) || (x.id - y.id));
   render();
 });
 
