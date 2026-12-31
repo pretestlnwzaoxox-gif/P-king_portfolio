@@ -34,8 +34,8 @@ create policy "Public read" on public.videos
 drop policy if exists "Admin write videos" on public.videos;
 create policy "Admin write videos" on public.videos
   for all to authenticated
-  using (auth.uid() = '<OWNER_UUID>'::uuid)
-  with check (auth.uid() = '<OWNER_UUID>'::uuid);
+  using (auth.uid() = '9f99d9d3-7bd0-4e51-ad9f-aedd2a1a9350'::uuid)
+  with check (auth.uid() = '9f99d9d3-7bd0-4e51-ad9f-aedd2a1a9350'::uuid);
 
 -- วิดีโอเดิม 4 อันจาก js/data.js (ใส่เฉพาะตอนตารางยังว่าง)
 insert into public.videos (title_th, title_en, description_th, description_en, platform, url, cover_path, sort_order)

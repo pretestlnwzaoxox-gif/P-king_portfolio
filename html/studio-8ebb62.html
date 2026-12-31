@@ -22,7 +22,18 @@
             <label>อีเมล <input type="email" name="email" autocomplete="username" required></label>
             <label>รหัสผ่าน <input type="password" name="password" autocomplete="current-password" required></label>
             <button type="submit" class="adm-btn is-primary">เข้าสู่ระบบ</button>
+            <button type="button" id="forgot-btn" class="adm-forgot">ลืมรหัสผ่าน?</button>
             <p class="adm-error" id="login-error" role="alert"></p>
+            <p class="adm-login-note" id="login-note" role="status"></p>
+        </form>
+        <!-- เปิดจากลิงก์ในอีเมลลืมรหัสผ่าน -->
+        <form id="reset-form" class="adm-login-card" hidden>
+            <p class="adm-brand">ADMIN</p>
+            <h1>ตั้งรหัสผ่านใหม่</h1>
+            <label>รหัสผ่านใหม่ <input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+            <label>พิมพ์รหัสผ่านใหม่อีกครั้ง <input type="password" name="confirm" autocomplete="new-password" minlength="8" required></label>
+            <button type="submit" class="adm-btn is-primary">บันทึกรหัสผ่านใหม่</button>
+            <p class="adm-error" id="reset-error" role="alert"></p>
         </form>
     </section>
 
@@ -38,6 +49,8 @@
                 <nav id="cat-nav" class="adm-cats" aria-label="หมวดกิจกรรม"></nav>
                 <p class="adm-side-label">วิดีโอ</p>
                 <nav id="content-nav" class="adm-cats" aria-label="วิดีโอ"></nav>
+                <p class="adm-side-label">บัญชี</p>
+                <nav id="account-nav" class="adm-cats" aria-label="บัญชี"></nav>
             </div>
             <div class="adm-account">
                 <a href="index.html" target="_blank" rel="noopener">ดูหน้าเว็บ ↗</a>
