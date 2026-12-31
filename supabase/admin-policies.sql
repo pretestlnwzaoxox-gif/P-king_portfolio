@@ -1,5 +1,5 @@
 -- =========================================================
--- สิทธิ์เขียนสำหรับหน้า admin (html/admin.html)
+-- สิทธิ์เขียนสำหรับหน้า admin
 -- รันครั้งเดียวใน Supabase → SQL Editor
 --
 -- ก่อนรัน:
@@ -13,14 +13,14 @@
 -- ตารางกิจกรรม: admin เพิ่ม / แก้ / ลบ ได้
 create policy "Admin write activities" on public.activities
   for all to authenticated
-  using (auth.uid() = '<OWNER_UUID>'::uuid)
-  with check (auth.uid() = '<OWNER_UUID>'::uuid);
+  using (auth.uid() = '9f99d9d3-7bd0-4e51-ad9f-aedd2a1a9350'::uuid)
+  with check (auth.uid() = '9f99d9d3-7bd0-4e51-ad9f-aedd2a1a9350'::uuid);
 
 -- ตารางรูปของกิจกรรม
 create policy "Admin write activities_images" on public.activities_images
   for all to authenticated
-  using (auth.uid() = '<OWNER_UUID>'::uuid)
-  with check (auth.uid() = '<OWNER_UUID>'::uuid);
+  using (auth.uid() = '9f99d9d3-7bd0-4e51-ad9f-aedd2a1a9350'::uuid)
+  with check (auth.uid() = '9f99d9d3-7bd0-4e51-ad9f-aedd2a1a9350'::uuid);
 
 -- Storage: อัปโหลด / ลบไฟล์ใน bucket ที่ใช้ในเว็บ (ลบไฟล์ต้องมีสิทธิ์ select ด้วย จึงใช้ for all)
 -- เคยรันไฟล์นี้ไปแล้ว → รันเฉพาะตั้งแต่บรรทัด drop policy ลงไป (แทน policy เดิมที่มี bucket เดียว)

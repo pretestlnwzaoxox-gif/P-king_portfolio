@@ -42,6 +42,41 @@ async function authRequest(grant, body) {
   saveSession(data);
 }
 
+/* ---------- รหัสผ่าน ---------- */
+const MIN_PASSWORD = 8;
+
+function checkNewPassword(password, confirmation) {
+  if (password.length < MIN_PASSWORD) throw new Error(`รหัสผ่านใหม่ต้องมีอย่างน้อย ${MIN_PASSWORD} ตัวอักษร`);
+  if (password !== confirmation) throw new Error("รหัสผ่านใหม่ทั้ง 2 ช่องไม่ตรงกัน");
+}
+
+async function updatePassword(token, password) {
+  const res = await fetch(`${URL_SUPABASE}/auth/v1/user`, {
+    method: "PUT",
+    headers: { apikey: ANNON_API_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.ok) return data;
+  if (data.error_code === "same_password") throw new Error("รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม");
+  if (data.error_code === "weak_password") throw new Error("รหัสผ่านนี้เดาง่ายเกินไป ลองใช้ให้ยาวหรือซับซ้อนขึ้น");
+  throw new Error(data.msg || data.message || `เปลี่ยนรหัสผ่านไม่สำเร็จ (${res.status})`);
+}
+
+// ส่งลิงก์ตั้งรหัสใหม่ทางอีเมล → ลิงก์พากลับมาหน้านี้ (ต้องอยู่ใน Redirect URLs ของ Supabase)
+async function sendRecovery(email) {
+  const back = encodeURIComponent(location.origin + location.pathname);
+  const res = await fetch(`${URL_SUPABASE}/auth/v1/recover?redirect_to=${back}`, {
+    method: "POST",
+    headers: { apikey: ANNON_API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  if (res.ok) return;
+  if (res.status === 429) throw new Error("ขอลิงก์บ่อยเกินไป รอสักพักแล้วลองใหม่");
+  const data = await res.json().catch(() => ({}));
+  throw new Error(data.msg || data.message || `ส่งอีเมลไม่สำเร็จ (${res.status})`);
+}
+
 // token หมดอายุภายใน 1 นาที → ขอใหม่ด้วย refresh_token
 async function getToken() {
   if (!session) throw new Error("ยังไม่ได้เข้าสู่ระบบ");
@@ -196,6 +231,23 @@ async function loadVideos() {
   }
 }
 
+// มีคอลัมน์ is_published หรือยัง (ยังไม่รัน supabase/drafts.sql → ซ่อนฟีเจอร์ฉบับร่าง ส่วนอื่นใช้ได้ปกติ)
+let draftsReady = false;
+async function checkDrafts() {
+  try {
+    await rest("activities", "select=is_published&limit=1");
+    draftsReady = true;
+  } catch (err) {
+    console.warn(err);
+    draftsReady = false;
+  }
+}
+const isDraft = (a) => draftsReady && a.is_published === false;
+
+// ลำดับเดียวกับหน้าเว็บ: sort_order น้อย → มาก แล้ววันที่ใหม่ → เก่า
+const sortActivities = () => activities.sort((x, y) =>
+  (x.sort_order || 0) - (y.sort_order || 0) || (y.activity_date || "9999").localeCompare(x.activity_date || "9999") || x.id - y.id);
+
 async function loadAll() {
   loadState = "loading";
   render();
@@ -205,7 +257,9 @@ async function loadAll() {
       rest("activities_images", "select=*&order=sort_order.asc,id.asc"),
       loadVideos(),
       loadVisits(),
+      checkDrafts(),
     ]);
+    sortActivities();
     loadState = "ready";
   } catch (err) {
     loadState = "error";
@@ -237,7 +291,8 @@ function fileStillUsed(path, { exceptImageId, exceptCoverOf } = {}) {
    #/act/<id>[/info]  กิจกรรม: แท็บรูป / แท็บข้อมูล
    #/videos           วิดีโอทั้งหมด
    #/video/new        ฟอร์มเพิ่มวิดีโอ
-   #/video/<id>       แก้วิดีโอ */
+   #/video/<id>       แก้วิดีโอ
+   #/account          เปลี่ยนรหัสผ่าน */
 const NO_TYPE = "_none";
 // ไปยัง route ที่กำหนด (ถ้าอยู่ที่ route นั้นแล้ว hashchange ไม่ยิง → วาดใหม่เอง)
 // ใช้หลังทำงานสำเร็จ → ถือว่าฟอร์มบันทึกแล้ว ไม่ต้องเตือน
@@ -258,6 +313,7 @@ function parseRoute() {
   if (view === "videos") return { view: "videos" };
   if (view === "video" && arg) return { view: "video", id: arg === "new" ? null : Number(arg) };
   if (view === "cat" && arg) return { view: "cat", type: arg };
+  if (view === "account") return { view: "account" };
   if (view === "all") return { view: "cat", type: "" };
   return { view: "home" };
 }
@@ -305,6 +361,7 @@ function el(tag, attrs = {}, ...children) {
 
 // ไอคอนเส้น (24x24)
 const ICON_PATHS = {
+  lock: "M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3",
   home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
   alert: "M12 4l9 16H3zM12 10v4M12 17h.01",
   grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
@@ -351,6 +408,7 @@ function render() {
   if (loadState === "loading" || loadState === "idle") view = [el("p", { class: "adm-empty" }, "กำลังโหลดข้อมูล…")];
   else if (loadState === "error") view = renderLoadError();
   else if (route.view === "home") view = renderHome();
+  else if (route.view === "account") view = renderAccount();
   else if (route.view === "new") view = renderNew(route.type);
   else if (route.view === "act") {
     const a = activities.find((x) => x.id === route.id);
@@ -393,6 +451,7 @@ function renderNav(route) {
     ...categories().map((c) => cat(c.type, c.label)),
     ...(actsOfType(NO_TYPE).length ? [cat(NO_TYPE, "ไม่มีหมวด")] : [])
   );
+  $("#account-nav").replaceChildren(item("#/account", "lock", "เปลี่ยนรหัสผ่าน", null, route.view === "account"));
   $("#content-nav").replaceChildren(
     item("#/videos", "video", "วิดีโอทั้งหมด", videosError ? "!" : videos.length, route.view === "videos" || route.view === "video"));
 }
@@ -431,6 +490,8 @@ function incompleteItems() {
         href: `#/act/${a.id}${photos.length ? "" : "/info"}` });
     }
   });
+  activities.filter(isDraft).forEach((a) =>
+    items.push({ title: a.title || "(ไม่มีชื่อ)", note: "เป็นฉบับร่าง ยังไม่แสดงบนเว็บ", href: `#/act/${a.id}` }));
   videos.forEach((v) => {
     const notes = [!v.cover_path && "ยังไม่มีรูปปก", !checkVideoUrl(v.url).plays && "ลิงก์นี้เล่นในเว็บไม่ได้"].filter(Boolean);
     if (notes.length) items.push({ title: `วิดีโอ: ${videoTitle(v)}`, note: notes.join(", "), href: `#/video/${v.id}` });
@@ -514,30 +575,41 @@ function renderCategory(type) {
   const add = linkBtn("＋ เพิ่มกิจกรรม", `#/new${type && type !== NO_TYPE ? "/" + enc(type) : ""}`, "is-primary");
   if (!acts.length) return [head(catLabel(type)), emptyBox("ยังไม่มีกิจกรรมในหมวดนี้", add)];
 
-  const cards = acts.map((a) => ({ node: actCard(a), text: `${a.title || ""} ${a.description || ""}`.toLowerCase() }));
+  // การ์ด + ปุ่มเลื่อนลำดับ (ซ่อนปุ่มตอนค้นหา เพราะการ์ดข้างๆ ถูกซ่อนอยู่)
+  const movable = (a, idx) => {
+    const tools = el("div", { class: "adm-tools" },
+      iconBtn("left", "เลื่อนไปก่อน", () => moveActivity(type, idx, -1), { disabled: idx === 0 }),
+      iconBtn("right", "เลื่อนไปหลัง", () => moveActivity(type, idx, 1), { disabled: idx === acts.length - 1 }));
+    return { tools, node: el("li", { class: "adm-card" }, el("a", { href: `#/act/${a.id}` }, actCardBody(a)), tools) };
+  };
+  const cards = acts.map((a, idx) => ({ ...movable(a, idx), text: `${a.title || ""} ${a.description || ""}`.toLowerCase() }));
   const none = el("p", { class: "adm-hint", role: "status" });
   const filter = () => {
     const q = search.trim().toLowerCase();
     let shown = 0;
-    cards.forEach((c) => { c.node.hidden = !c.text.includes(q); if (!c.node.hidden) shown++; });
+    cards.forEach((c) => { c.node.hidden = !c.text.includes(q); c.tools.hidden = !!q; if (!c.node.hidden) shown++; });
     none.textContent = shown ? "" : `ไม่พบกิจกรรมที่ตรงกับ “${search.trim()}”`;
   };
   filter();
   return [
-    head(catLabel(type), `${acts.length} กิจกรรม · ${photoCount} รูป`, add),
+    head(catLabel(type), `${acts.length} กิจกรรม · ${photoCount} รูป · เว็บแสดงตามลำดับนี้ ใช้ลูกศรเพื่อเลื่อน`, add),
     el("input", { type: "search", class: "adm-search", placeholder: "ค้นหากิจกรรม", "aria-label": "ค้นหากิจกรรม",
       value: search, oninput: (e) => { search = e.target.value; filter(); } }),
     none,
-    el("div", { class: "adm-cards" }, cards.map((c) => c.node)),
+    el("ul", { class: "adm-cards" }, cards.map((c) => c.node)),
   ];
 }
 
-function actCard(a) {
-  return el("a", { href: `#/act/${a.id}`, class: "adm-card" },
-    el("div", { class: "adm-thumb" }, a.cover_path ? el("img", { src: sbUrl(a.cover_path), alt: "", loading: "lazy" }) : noCover()),
+const actCard = (a) => el("a", { href: `#/act/${a.id}`, class: "adm-card" }, actCardBody(a));
+
+function actCardBody(a) {
+  return [
+    el("div", { class: "adm-thumb" }, a.cover_path ? el("img", { src: sbUrl(a.cover_path), alt: "", loading: "lazy" }) : noCover(),
+      isDraft(a) ? el("span", { class: "adm-badge is-warn" }, "ฉบับร่าง") : null),
     el("div", { class: "adm-card-body" },
       el("strong", {}, a.title || "(ไม่มีชื่อ)"),
-      el("span", {}, `${showDate(a.activity_date)} · ${imagesOf(a.id).length} รูป`)));
+      el("span", {}, `${showDate(a.activity_date)} · ${imagesOf(a.id).length} รูป`)),
+  ];
 }
 
 // ช่องฟอร์มกิจกรรม (ใช้ทั้งหน้าเพิ่มใหม่และแท็บข้อมูล) — ชื่อช่องตรงกับ formValues()
@@ -549,10 +621,7 @@ function activityFields(a = {}) {
       el("label", {}, "วันที่", el("input", { type: "date", name: "activity_date", value: a.activity_date || "" })),
       el("label", {}, "หมวด",
         el("input", { name: "type", value: a.type || "", list: "type-options", placeholder: "เช่น portrait" }),
-        el("small", {}, "เลือกจากรายการ รูปจะขึ้นในอัลบั้มนั้นบนเว็บ")),
-      el("label", {}, "ลำดับ",
-        el("input", { type: "number", name: "sort_order", value: a.sort_order ?? 0 }),
-        el("small", {}, "เลขน้อยแสดงก่อน"))),
+        el("small", {}, "เลือกจากรายการ รูปจะขึ้นในอัลบั้มนั้นบนเว็บ"))),
   ];
 }
 
@@ -567,7 +636,9 @@ function renderNew(type) {
   const back = catHref(type);
   const form = el("form", { class: "adm-form adm-panel", onsubmit: (e) => { e.preventDefault(); createActivity(form); } },
     ...activityFields({ type }), formActions("สร้างแล้วไปเพิ่มรูป", back));
-  return [backLink(back, catLabel(type)), head("เพิ่มกิจกรรม", "กรอกข้อมูลก่อน แล้วอัปโหลดรูปในหน้าถัดไป"), form];
+  return [backLink(back, catLabel(type)), head("เพิ่มกิจกรรม", draftsReady
+    ? "กรอกข้อมูลก่อน แล้วอัปโหลดรูปในหน้าถัดไป กิจกรรมจะเป็นฉบับร่างจนกว่าจะกดเผยแพร่"
+    : "กรอกข้อมูลก่อน แล้วอัปโหลดรูปในหน้าถัดไป"), form];
 }
 
 function renderActivity(a, tab) {
@@ -578,7 +649,10 @@ function renderActivity(a, tab) {
 
   return [
     backLink(catHref(typeKey(a)), catLabel(typeKey(a))),
-    head(a.title || "(ไม่มีชื่อ)", showDate(a.activity_date)),
+    head(a.title || "(ไม่มีชื่อ)", showDate(a.activity_date) + (isDraft(a) ? " · ฉบับร่าง ยังไม่แสดงบนเว็บ" : ""),
+      !draftsReady ? null : isDraft(a)
+        ? button("เผยแพร่", () => setPublished(a, true), "is-primary")
+        : button("ซ่อนจากเว็บ", () => setPublished(a, false))),
     el("nav", { class: "adm-tabs", "aria-label": "ส่วนของกิจกรรม" },
       tabLink("photos", `รูป (${imgs.length})`), tabLink("info", "ข้อมูล")),
     ...(tab === "info"
@@ -666,19 +740,50 @@ function formValues(form) {
     description: v.description.trim(),
     activity_date: v.activity_date || null,
     type: v.type.trim() || null,
-    sort_order: Number(v.sort_order) || 0,
   };
 }
 
 const createActivity = (form) => run("เพิ่มกิจกรรม", async () => {
-  const [row] = await rest("activities", "", { method: "POST", body: formValues(form) });
+  const [row] = await rest("activities", "", { method: "POST", body: {
+    ...formValues(form),
+    sort_order: Math.min(1, ...activities.map((a) => a.sort_order || 0)) - 1,   // กิจกรรมใหม่ขึ้นก่อน
+    ...(draftsReady ? { is_published: false } : {}),
+  } });
   activities.push(row);
+  sortActivities();
   go(`#/act/${row.id}`);   // ไปหน้ากิจกรรมใหม่ เพื่ออัปโหลดรูปต่อ
 });
 
 const saveActivity = (id, form) => run("บันทึกข้อมูล", async () => {
   const [row] = await restChange("activities", `id=eq.${id}`, { method: "PATCH", body: formValues(form) });
   Object.assign(activities.find((a) => a.id === id), row);
+  sortActivities();
+  render();
+});
+
+const setPublished = (a, on) => {
+  if (!confirmLeave()) return;   // หน้าจะวาดใหม่ → เตือนถ้าแท็บข้อมูลยังไม่ได้บันทึก
+  if (on && !imagesOf(a.id).length && !confirm("กิจกรรมนี้ยังไม่มีรูป เผยแพร่เลยไหม?")) return;
+  return run(on ? "เผยแพร่" : "ซ่อนจากเว็บ", async () => {
+    const [row] = await restChange("activities", `id=eq.${a.id}`, { method: "PATCH", body: { is_published: on } });
+    Object.assign(a, row);
+    render();
+  });
+};
+
+// สลับกับกิจกรรมข้างๆ ในหมวดที่ดูอยู่ แล้วให้เลขลำดับทั้งหมดเป็น 1..n (บันทึกเฉพาะแถวที่เปลี่ยน)
+const moveActivity = (type, idx, dir) => run("เรียงกิจกรรม", async () => {
+  const shown = actsOfType(type);
+  const list = [...activities];
+  const from = list.indexOf(shown[idx]);
+  const to = list.indexOf(shown[idx + dir]);
+  [list[from], list[to]] = [list[to], list[from]];
+  const changed = list.map((a, i) => ({ a, order: i + 1 })).filter(({ a, order }) => a.sort_order !== order);
+  await Promise.all(changed.map(({ a, order }) =>
+    restChange("activities", `id=eq.${a.id}`, { method: "PATCH", body: { sort_order: order } })
+      .then(() => (a.sort_order = order))
+  ));
+  sortActivities();
   render();
 });
 
@@ -945,6 +1050,31 @@ const moveVideo = (idx, dir) => run("เรียงวิดีโอ", async (
   render();
 });
 
+/* ---------- บัญชี: เปลี่ยนรหัสผ่าน ---------- */
+function renderAccount() {
+  const field = (label, name, autocomplete, min) => el("label", {}, label,
+    el("input", { type: "password", name, autocomplete, required: true, minlength: min }));
+  const form = el("form", { class: "adm-form adm-panel", onsubmit: (e) => { e.preventDefault(); changePassword(form); } },
+    field("รหัสผ่านปัจจุบัน", "current", "current-password"),
+    field(`รหัสผ่านใหม่ (อย่างน้อย ${MIN_PASSWORD} ตัวอักษร)`, "password", "new-password", MIN_PASSWORD),
+    field("พิมพ์รหัสผ่านใหม่อีกครั้ง", "confirm", "new-password", MIN_PASSWORD),
+    formActions("เปลี่ยนรหัสผ่าน", "#/"));
+  return [head("เปลี่ยนรหัสผ่าน", session?.email), form];
+}
+
+const changePassword = (form) => run("เปลี่ยนรหัสผ่าน", async () => {
+  const f = Object.fromEntries(new FormData(form));
+  checkNewPassword(f.password, f.confirm);
+  // login ซ้ำด้วยรหัสเดิม เพื่อยืนยันว่าเป็นเจ้าของบัญชีจริง
+  try {
+    await authRequest("password", { email: session.email, password: f.current });
+  } catch (err) {
+    throw new Error(/invalid login/i.test(err.message) ? "รหัสผ่านปัจจุบันไม่ถูกต้อง" : err.message);
+  }
+  await updatePassword(session.access_token, f.password);
+  go("#/");
+});
+
 /* ---------- UI ---------- */
 let toastTimer;
 function toast(msg, sticky = false, isError = false) {
@@ -956,10 +1086,25 @@ function toast(msg, sticky = false, isError = false) {
   if (!sticky) toastTimer = setTimeout(() => (t.hidden = true), isError ? 8000 : 2500);
 }
 
+// มาจากลิงก์ในอีเมลลืมรหัสผ่าน: Supabase แนบ token (หรือ error) มาหลัง # → อ่านแล้วลบออกจาก URL ทันที
+let recovery = null;   // { access_token, refresh_token, expires_in }
+function readRecoveryLink() {
+  const p = new URLSearchParams(location.hash.replace(/^#/, ""));
+  if (!p.has("access_token") && !p.has("error")) return "";
+  history.replaceState(null, "", location.pathname + location.search);
+  if (p.get("type") === "recovery" && p.get("access_token")) {
+    recovery = { access_token: p.get("access_token"), refresh_token: p.get("refresh_token"), expires_in: Number(p.get("expires_in")) || 3600 };
+    return "";
+  }
+  return "ลิงก์ตั้งรหัสผ่านหมดอายุหรือถูกใช้ไปแล้ว กด “ลืมรหัสผ่าน?” เพื่อขอลิงก์ใหม่";
+}
+
 function showLogin() {
   formSnapshot = null;
   $("#dash-view").hidden = true;
   $("#login-view").hidden = false;
+  $("#login-form").hidden = !!recovery;
+  $("#reset-form").hidden = !recovery;
 }
 
 async function showDashboard() {
@@ -981,6 +1126,45 @@ $("#login-form").addEventListener("submit", async (e) => {
     showDashboard();
   } catch (err) {
     errBox.textContent = "เข้าสู่ระบบไม่สำเร็จ: " + err.message;
+  }
+});
+
+$("#forgot-btn").addEventListener("click", async (e) => {
+  const btn = e.currentTarget;
+  const input = $("#login-form").elements.email;
+  const errBox = $("#login-error");
+  const note = $("#login-note");
+  errBox.textContent = note.textContent = "";
+  if (!input.value.trim() || !input.checkValidity()) {
+    errBox.textContent = "กรอกอีเมลในช่องด้านบนก่อน แล้วกด “ลืมรหัสผ่าน?” อีกครั้ง";
+    return input.focus();
+  }
+  btn.disabled = true;
+  try {
+    await sendRecovery(input.value.trim());
+    note.textContent = "ถ้าอีเมลนี้มีบัญชีอยู่ จะได้รับลิงก์ตั้งรหัสผ่านใหม่ (ดูในอีเมลขยะด้วย)";
+    setTimeout(() => (btn.disabled = false), 60_000);   // Supabase ให้ขอได้ทุก 60 วินาที
+  } catch (err) {
+    errBox.textContent = err.message;
+    btn.disabled = false;
+  }
+});
+
+$("#reset-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const f = Object.fromEntries(new FormData(form));
+  const errBox = $("#reset-error");
+  errBox.textContent = "";
+  try {
+    checkNewPassword(f.password, f.confirm);
+    const user = await updatePassword(recovery.access_token, f.password);
+    saveSession({ ...recovery, user });
+    recovery = null;
+    form.reset();
+    showDashboard();
+  } catch (err) {
+    errBox.textContent = err.message;
   }
 });
 
@@ -1015,4 +1199,12 @@ window.addEventListener("beforeunload", (e) => {
 
 // เริ่มต้น: มี session เดิม → เข้า dashboard เลย
 try { session = JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { session = null; }
-session ? showDashboard() : showLogin();
+const linkError = readRecoveryLink();
+if (recovery) {
+  clearSession();   // ตั้งรหัสใหม่ก่อน แล้วค่อยเข้า dashboard ด้วยบัญชีจากลิงก์
+  showLogin();
+} else if (session) showDashboard();
+else {
+  showLogin();
+  $("#login-error").textContent = linkError;
+}
